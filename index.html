@@ -2,14 +2,14 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-    <link rel="manifest" href="./manifest.json" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#d9480f" />
-  <title>RigTrack v2 — App Industrial Oil & Gas</title>
+  <meta name="theme-color" content="#08090c" />
+  <title>RigTrack — App Industrial Oil & Gas</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     /* Industrial Dark Field Mode (Default) — Brand/Action = Signal Orange; pure Hazard Red = CRITICAL only */
@@ -74,6 +74,17 @@
       --rt-scan-bg: #111318;
     }
 
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--rt-bg);
+      color: var(--rt-text);
+      -webkit-tap-highlight-color: transparent;
+    }
+
     .font-tech {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
       font-variant-numeric: tabular-nums;
@@ -81,35 +92,33 @@
 
     .phone-frame {
       width: 100%;
-      max-width: 398px;
-      height: 808px;
-      border-radius: 38px;
-      background: #14171d;
-      border: 8px solid #222732;
-      box-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.08) inset,
-        0 26px 64px -14px rgba(0, 0, 0, 0.7);
+      height: 100vh;
+      height: 100dvh;
       position: relative;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-    }
-
-    .phone-frame.mini {
-      max-width: 356px;
-      height: 690px;
-      border-radius: 30px;
-      border-width: 6px;
+      background: var(--rt-bg);
     }
 
     .phone-screen {
       background: var(--rt-bg);
       color: var(--rt-text);
       flex: 1;
+      width: 100%;
+      height: 100%;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       position: relative;
+    }
+
+    .safe-top {
+      padding-top: calc(0.5rem + env(safe-area-inset-top));
+    }
+
+    .safe-bottom {
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
     }
 
     .phone-scroll {
@@ -221,82 +230,8 @@
     }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
-  <!-- Studio Header -->
-  <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur px-4 py-3">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-lg bg-[#d9480f] flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M12 2L6 22M12 2l6 20M8 15h8M9.5 10h5M4 22h16" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm font-black tracking-wide uppercase truncate">RigTrack v3</h1>
-            <span class="px-1.5 py-0.5 rounded text-xs font-tech font-bold bg-[#d9480f]/15 text-[#d9480f] border border-[#d9480f]/40">ELÉCTRICA + PWA</span>
-          </div>
-          <p class="text-xs text-[var(--muted-foreground)] truncate">Oil & Gas · Termografía ΔT · V/A/MΩ/Ω · Desbalance NEMA · Offline + Nube</p>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
-          <button id="btnModeApp" class="px-3 py-1.5 rounded-md font-semibold bg-[#d9480f] text-white">App interactiva</button>
-          <button id="btnModeGrid" class="px-3 py-1.5 rounded-md font-semibold text-[var(--muted-foreground)]">Vista 6 pantallas</button>
-        </div>
-        <button id="btnHeaderSun" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[#d9480f]">
-          <span id="headerSunText">☀ Modo Sol</span>
-        </button>
-        <button id="btnExportCsv" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[#d9480f]">
-          ↓ Exportar CSV
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main class="max-w-7xl mx-auto px-4 py-6">
-    <!-- INTERACTIVE APP VIEW -->
-    <section id="appView" class="flex flex-col lg:flex-row items-start justify-center gap-8">
-      <!-- Left Rail -->
-      <aside class="w-full lg:w-72 shrink-0 space-y-4">
-        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Pantallas</h2>
-            <button id="btnResetDemo" class="text-xs text-[var(--muted-foreground)] hover:text-[#d9480f] underline">Reiniciar datos</button>
-          </div>
-          <nav id="screenRail" class="grid grid-cols-2 lg:grid-cols-1 gap-1.5"></nav>
-        </div>
-
-        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5 text-xs">
-          <h3 class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Recomendaciones agregadas (v3)</h3>
-          <ul class="space-y-1.5 text-[var(--muted-foreground)]">
-            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">Mediciones eléctricas:</strong> V por fase, A por fase, desbalance % automático, megóhmetro (MΩ) y tierra (Ω).</span></li>
-            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">Lectura QR automática</strong> con <code class="font-tech">BarcodeDetector</code> + linterna + código manual.</span></li>
-            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">Sincronización en nube opcional:</strong> endpoint REST / Webhook configurable en Perfil (sin dejar de funcionar offline).</span></li>
-            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">PDF y CSV completos</strong> incluyendo termografía ΔT y pruebas eléctricas.</span></li>
-            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">Paquete PWA instalable</strong> listo en <code class="font-tech">rigtrack-pwa/</code> con service worker offline.</span></li>
-            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">Base v2 intacta:</strong> Modo Sol, botones para guantes, roles Técnico/Supervisor y aviso Ex/LOTO.</span></li>
-          </ul>
-        </div>
-      </aside>
-
-      <!-- Live Phone -->
-      <div class="flex flex-col items-center w-full lg:w-auto">
-        <div id="phoneHost" class="w-full flex justify-center"></div>
-        <p id="phoneCaption" class="mt-3 text-xs text-[var(--muted-foreground)] text-center max-w-md"></p>
-      </div>
-    </section>
-
-    <!-- 6-SCREEN OVERVIEW GRID -->
-    <section id="gridView" class="hidden space-y-5">
-      <div class="border-b border-[var(--border)] pb-2">
-        <h2 class="text-base font-bold">Vista general — 6 pantallas principales (RigTrack v2)</h2>
-        <p class="text-xs text-[var(--muted-foreground)]">Compara la jerarquía visual, la separación de color (naranja de acción vs rojo de peligro) y el Modo Sol.</p>
-      </div>
-      <div id="gridHost" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-7 justify-items-center"></div>
-    </section>
-  </main>
+<body class="antialiased">
+  <div id="phoneHost" class="w-full h-full"></div>
 
   <!-- Printable Technical PDF Report -->
   <section id="printReport"></section>
@@ -513,16 +448,16 @@
     function topStatusBar(interactive) {
       const q = pendingQueueCount();
       return `
-        <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs font-tech border-b shrink-0" style="background: var(--rt-surface); border-color: var(--rt-border); color: var(--rt-text-muted);">
-          <div class="flex items-center gap-1.5">
-            <span class="font-bold" style="color: var(--rt-text);">11:12</span>
+        <div class="safe-top px-3.5 pb-2 flex items-center justify-between gap-2 text-xs font-tech border-b shrink-0" style="background: var(--rt-surface); border-color: var(--rt-border); color: var(--rt-text-muted);">
+          <div class="flex items-center gap-2">
+            <span class="font-black tracking-wider text-xs" style="color: var(--rt-text);">RIG<span style="color: var(--rt-brand);">TRACK</span></span>
             <span class="px-1.5 py-0.5 rounded font-bold" style="background: var(--rt-surface-2); color: var(--rt-text); font-size: 10px;">${state.role === 'supervisor' ? 'SUP' : 'TEC'}</span>
           </div>
           <div class="flex items-center gap-1.5">
             <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold" style="background: ${q > 0 ? 'var(--rt-warn-soft)' : 'var(--rt-ok-soft)'}; color: ${q > 0 ? 'var(--rt-warn)' : 'var(--rt-ok)'}; font-size: 10px;">
               ${icons.sync('w-3 h-3')} ${q > 0 ? `${q} COLA` : 'SYNC OK'}
             </span>
-            <button ${interactive ? 'data-action="toggleSun"' : ''} class="h-7 px-2 rounded-md border flex items-center gap-1 font-bold" style="background: var(--rt-surface-2); border-color: var(--rt-border-strong); color: var(--rt-text); font-size: 10px;" title="Alternar Modo Sol">
+            <button ${interactive ? 'data-action="toggleSun"' : ''} class="h-8 px-2.5 rounded-md border flex items-center gap-1 font-bold" style="background: var(--rt-surface-2); border-color: var(--rt-border-strong); color: var(--rt-text); font-size: 11px;" title="Alternar Modo Sol">
               ${state.sunlight ? icons.moon('w-3.5 h-3.5') : icons.sun('w-3.5 h-3.5')}
               <span>${state.sunlight ? 'OSCURO' : 'SOL'}</span>
             </button>
@@ -540,7 +475,7 @@
         { id: 'profile',   label: 'Perfil', icon: icons.user('w-5 h-5') }
       ];
       return `
-        <nav class="border-t grid grid-cols-5 px-1 pt-1.5 pb-2 shrink-0" style="background: var(--rt-nav-bg); border-color: var(--rt-border);">
+        <nav class="safe-bottom border-t grid grid-cols-5 px-1 pt-1.5 shrink-0" style="background: var(--rt-nav-bg); border-color: var(--rt-border);">
           ${items.map(it => {
             const on = activeTab === it.id;
             return `
@@ -692,7 +627,7 @@
           </div>
 
           <!-- Floating Brand Orange QR CTA (Separated from Critical Red!) -->
-          <div class="absolute right-3.5 left-3.5 bottom-[76px] pointer-events-none flex justify-end">
+          <div class="absolute right-3.5 left-3.5 pointer-events-none flex justify-end" style="bottom: calc(78px + env(safe-area-inset-bottom));">
             <button ${interactive ? 'data-nav="scan"' : ''} class="pointer-events-auto rt-btn-brand h-16 px-5 rounded-2xl shadow-2xl flex items-center gap-3 font-black uppercase tracking-wider text-sm border-2"
               style="border-color: rgba(255,255,255,0.3); box-shadow: 0 10px 28px rgba(217,72,15,0.45);">
               ${icons.camera('w-6 h-6')}
@@ -1161,6 +1096,11 @@
               </button>
             </div>
 
+            <button ${interactive ? 'data-action="resetDemo"' : ''} class="w-full h-11 rounded-xl border text-xs font-bold uppercase tracking-wider"
+              style="background: var(--rt-surface); border-color: var(--rt-border-strong); color: var(--rt-text-muted);">
+              Reiniciar datos de ejemplo
+            </button>
+
             <button ${interactive ? 'data-nav="login"' : ''} class="w-full h-12 rounded-xl border-2 text-xs font-black uppercase tracking-wider"
               style="border-color: var(--rt-crit-border); color: var(--rt-crit); background: var(--rt-crit-soft);">
               Cerrar sesión de turno
@@ -1296,60 +1236,17 @@
       showToast('CSV exportado');
     }
 
-    function renderRail() {
-      const rail = document.getElementById('screenRail');
-      rail.innerHTML = screenMeta.map(s => {
-        const on = state.activeScreen === s.id;
-        return `<button data-pick="${s.id}" class="w-full text-left px-3 py-2 rounded-lg border text-xs flex items-center justify-between gap-2 transition-colors ${on ? 'bg-[#d9480f] border-[#d9480f] text-white font-bold' : 'bg-[var(--background)] border-[var(--border)] hover:border-[#d9480f]'}">
-          <span class="truncate"><span class="font-tech opacity-80 mr-1.5">${s.num}</span>${s.title}</span>
-          ${on ? '<span>→</span>' : ''}
-        </button>`;
-      }).join('');
-      rail.querySelectorAll('[data-pick]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          stopLiveCamera();
-          state.activeScreen = btn.dataset.pick;
-          if (state.activeScreen === 'scan') state.scanState = 'ready';
-          saveState();
-          renderAll();
-        });
-      });
-    }
-
     function renderApp() {
+      document.documentElement.classList.toggle('sunlight-mode', state.sunlight);
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', state.sunlight ? '#f1f3f5' : '#08090c');
       const host = document.getElementById('phoneHost');
       host.innerHTML = `
-        <div class="phone-frame ${state.sunlight ? 'sunlight-mode' : ''}">
+        <div class="phone-frame">
           ${renderScreen(state.activeScreen, true)}
-          ${toastMsg ? `<div class="absolute top-12 left-4 right-4 z-40 rounded-xl bg-emerald-600 text-white px-3.5 py-2.5 text-xs font-bold shadow-2xl flex items-center gap-2">${icons.check('w-4 h-4')}<span>${toastMsg}</span></div>` : ''}
+          ${toastMsg ? `<div class="absolute left-4 right-4 z-40 rounded-xl bg-emerald-600 text-white px-3.5 py-2.5 text-xs font-bold shadow-2xl flex items-center gap-2" style="top: calc(56px + env(safe-area-inset-top));">${icons.check('w-4 h-4')}<span>${toastMsg}</span></div>` : ''}
         </div>`;
-      const meta = screenMeta.find(s => s.id === state.activeScreen);
-      document.getElementById('phoneCaption').textContent = meta ? `${meta.num} · ${meta.title}: ${meta.desc}` : '';
       bindPhone(host);
-    }
-
-    function renderGrid() {
-      const host = document.getElementById('gridHost');
-      host.innerHTML = screenMeta.slice(0, 6).map(s => `
-        <div class="flex flex-col items-center gap-2.5 w-full">
-          <div class="w-full max-w-[356px] flex items-center justify-between px-1">
-            <span class="text-xs font-bold uppercase tracking-wider"><span class="font-tech text-[#d9480f] mr-1">${s.num}</span>${s.title}</span>
-            <button data-open="${s.id}" class="text-xs font-bold text-[#d9480f] hover:underline">Usar en vivo →</button>
-          </div>
-          <div class="phone-frame mini ${state.sunlight ? 'sunlight-mode' : ''}">
-            ${renderScreen(s.id, false)}
-          </div>
-          <p class="text-xs text-[var(--muted-foreground)] max-w-[356px] text-center">${s.desc}</p>
-        </div>
-      `).join('');
-      host.querySelectorAll('[data-open]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.activeScreen = btn.dataset.open;
-          state.viewMode = 'app';
-          saveState();
-          renderAll();
-        });
-      });
     }
 
     function updateThermalBadgesLive(root) {
@@ -1791,6 +1688,15 @@
         });
       });
 
+      root.querySelectorAll('[data-action="resetDemo"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEY);
+          stopLiveCamera();
+          state = DEFAULT_STATE();
+          showToast('Datos de ejemplo reiniciados');
+        });
+      });
+
       root.querySelectorAll('[data-action="exportCsv"]').forEach(btn => btn.addEventListener('click', exportCsv));
 
       root.querySelectorAll('[data-print-idx]').forEach(btn => {
@@ -1802,27 +1708,7 @@
     }
 
     function renderAll() {
-      const appSec = document.getElementById('appView');
-      const gridSec = document.getElementById('gridView');
-      const btnApp = document.getElementById('btnModeApp');
-      const btnGrid = document.getElementById('btnModeGrid');
-
-      if (state.viewMode === 'app') {
-        appSec.classList.remove('hidden');
-        gridSec.classList.add('hidden');
-        btnApp.className = 'px-3 py-1.5 rounded-md font-semibold bg-[#d9480f] text-white';
-        btnGrid.className = 'px-3 py-1.5 rounded-md font-semibold text-[var(--muted-foreground)]';
-        renderRail();
-        renderApp();
-      } else {
-        appSec.classList.add('hidden');
-        gridSec.classList.remove('hidden');
-        btnGrid.className = 'px-3 py-1.5 rounded-md font-semibold bg-[#d9480f] text-white';
-        btnApp.className = 'px-3 py-1.5 rounded-md font-semibold text-[var(--muted-foreground)]';
-        renderGrid();
-      }
-
-      document.getElementById('headerSunText').textContent = state.sunlight ? '☾ Modo oscuro' : '☀ Modo Sol';
+      renderApp();
     }
 
     // Real photo upload listeners
@@ -1849,18 +1735,6 @@
         showToast('Foto térmica adjuntada');
       };
       reader.readAsDataURL(file);
-    });
-
-    // Studio Header Controls
-    document.getElementById('btnModeApp').addEventListener('click', () => { state.viewMode = 'app'; saveState(); renderAll(); });
-    document.getElementById('btnModeGrid').addEventListener('click', () => { stopLiveCamera(); state.viewMode = 'grid'; saveState(); renderAll(); });
-    document.getElementById('btnHeaderSun').addEventListener('click', () => { state.sunlight = !state.sunlight; saveState(); renderAll(); });
-    document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
-    document.getElementById('btnResetDemo').addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY);
-      stopLiveCamera();
-      state = DEFAULT_STATE();
-      showToast('Datos demo reiniciados');
     });
 
     renderAll();
