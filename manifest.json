@@ -1,0 +1,20 @@
+{
+  "name": "RigTrack — Inspección Industrial Oil & Gas",
+  "short_name": "RigTrack",
+  "description": "App móvil industrial para técnicos de campo Oil & Gas: QR, termografía ΔT, mediciones eléctricas (V/A/MΩ/Ω), alertas y operación offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08090c",
+  "theme_color": "#d9480f",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

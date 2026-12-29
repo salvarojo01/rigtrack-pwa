@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#d9480f" />
+  <title>RigTrack v2 — App Industrial Oil & Gas</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Industrial Dark Field Mode (Default) — Brand/Action = Signal Orange; pure Hazard Red = CRITICAL only */
+    :root {
+      --rt-bg: #08090c;
+      --rt-surface: #12151a;
+      --rt-surface-2: #191d24;
+      --rt-surface-3: #232833;
+      --rt-border: #2c3340;
+      --rt-border-strong: #434d60;
+      --rt-text: #f3f4f6;
+      --rt-text-muted: #9ea7b8;
+      --rt-text-dim: #6f7889;
+
+      /* Brand & Primary Action (distinct from Critical Red!) */
+      --rt-brand: #d9480f;
+      --rt-brand-hover: #c2410c;
+      --rt-brand-soft: rgba(217, 72, 15, 0.16);
+      --rt-brand-border: rgba(234, 88, 12, 0.55);
+
+      /* Safety / Equipment Status Tokens */
+      --rt-ok: #10b981;
+      --rt-ok-soft: rgba(16, 185, 129, 0.14);
+      --rt-warn: #f59e0b;
+      --rt-warn-soft: rgba(245, 158, 11, 0.15);
+      --rt-crit: #ef4444;
+      --rt-crit-soft: rgba(239, 68, 68, 0.18);
+      --rt-crit-border: #ef4444;
+
+      --rt-input-bg: #0c0e13;
+      --rt-nav-bg: #0e1116;
+      --rt-scan-bg: #050608;
+    }
+
+    /* High-Contrast Outdoor Sunlight Mode */
+    .sunlight-mode {
+      --rt-bg: #f1f3f5;
+      --rt-surface: #ffffff;
+      --rt-surface-2: #e5e7eb;
+      --rt-surface-3: #d4d8df;
+      --rt-border: #94a3b8;
+      --rt-border-strong: #1e293b;
+      --rt-text: #09090b;
+      --rt-text-muted: #1f2937;
+      --rt-text-dim: #4b5563;
+
+      --rt-brand: #b43c0a;
+      --rt-brand-hover: #9a3412;
+      --rt-brand-soft: rgba(180, 60, 10, 0.12);
+      --rt-brand-border: #b43c0a;
+
+      --rt-ok: #047857;
+      --rt-ok-soft: rgba(4, 120, 87, 0.14);
+      --rt-warn: #92400e;
+      --rt-warn-soft: rgba(217, 119, 6, 0.2);
+      --rt-crit: #b91c1c;
+      --rt-crit-soft: rgba(185, 28, 28, 0.16);
+      --rt-crit-border: #b91c1c;
+
+      --rt-input-bg: #ffffff;
+      --rt-nav-bg: #ffffff;
+      --rt-scan-bg: #111318;
+    }
+
+    .font-tech {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 398px;
+      height: 808px;
+      border-radius: 38px;
+      background: #14171d;
+      border: 8px solid #222732;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+        0 26px 64px -14px rgba(0, 0, 0, 0.7);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-frame.mini {
+      max-width: 356px;
+      height: 690px;
+      border-radius: 30px;
+      border-width: 6px;
+    }
+
+    .phone-screen {
+      background: var(--rt-bg);
+      color: var(--rt-text);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .phone-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: var(--rt-border-strong) transparent;
+    }
+
+    .phone-scroll::-webkit-scrollbar { width: 4px; }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: var(--rt-border-strong);
+      border-radius: 99px;
+    }
+
+    @keyframes scanLaser {
+      0% { transform: translateY(0); opacity: 0.45; }
+      50% { transform: translateY(184px); opacity: 1; }
+      100% { transform: translateY(0); opacity: 0.45; }
+    }
+    .scan-laser { animation: scanLaser 2.2s ease-in-out infinite; }
+
+    .hazard-stripe {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(239, 68, 68, 0.22),
+        rgba(239, 68, 68, 0.22) 7px,
+        transparent 7px,
+        transparent 14px
+      );
+    }
+
+    .thermal-gradient {
+      background: radial-gradient(circle at 60% 44%, #fef9c3 0%, #facc15 11%, #f97316 26%, #dc2626 44%, #7f1d1d 65%, #1e1b4b 88%, #090b1a 100%);
+    }
+
+    .rt-card {
+      background: var(--rt-surface);
+      border: 1px solid var(--rt-border);
+    }
+
+    .rt-input {
+      background: var(--rt-input-bg);
+      border: 1.5px solid var(--rt-border-strong);
+      color: var(--rt-text);
+    }
+    .rt-input:focus {
+      outline: none;
+      border-color: var(--rt-brand);
+      box-shadow: 0 0 0 2px var(--rt-brand-soft);
+    }
+
+    .rt-btn-brand {
+      background: var(--rt-brand);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: background 0.14s ease, transform 0.08s ease;
+    }
+    .rt-btn-brand:hover { background: var(--rt-brand-hover); }
+    .rt-btn-brand:active { transform: scale(0.985); }
+
+    .rt-toggle {
+      width: 54px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--rt-surface-3);
+      border: 2px solid var(--rt-border-strong);
+      position: relative;
+      transition: background 0.16s ease, border-color 0.16s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .rt-toggle::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      transition: transform 0.16s ease;
+    }
+    .rt-toggle.on {
+      background: var(--rt-brand);
+      border-color: var(--rt-brand);
+    }
+    .rt-toggle.on::after {
+      transform: translateX(24px);
+      background: #ffffff;
+    }
+
+    .badge-ok { background: var(--rt-ok-soft); color: var(--rt-ok); border: 1.5px solid var(--rt-ok); }
+    .badge-warn { background: var(--rt-warn-soft); color: var(--rt-warn); border: 1.5px solid var(--rt-warn); }
+    .badge-crit { background: var(--rt-crit-soft); color: var(--rt-crit); border: 1.5px solid var(--rt-crit-border); }
+
+    /* Print Technical PDF Report */
+    #printReport { display: none; }
+    @media print {
+      body > *:not(#printReport) { display: none !important; }
+      #printReport {
+        display: block !important;
+        padding: 24px;
+        background: #fff;
+        color: #111;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <!-- Studio Header -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-[#d9480f] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2L6 22M12 2l6 20M8 15h8M9.5 10h5M4 22h16" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm font-black tracking-wide uppercase truncate">RigTrack v3</h1>
+            <span class="px-1.5 py-0.5 rounded text-xs font-tech font-bold bg-[#d9480f]/15 text-[#d9480f] border border-[#d9480f]/40">ELÉCTRICA + PWA</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">Oil & Gas · Termografía ΔT · V/A/MΩ/Ω · Desbalance NEMA · Offline + Nube</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+          <button id="btnModeApp" class="px-3 py-1.5 rounded-md font-semibold bg-[#d9480f] text-white">App interactiva</button>
+          <button id="btnModeGrid" class="px-3 py-1.5 rounded-md font-semibold text-[var(--muted-foreground)]">Vista 6 pantallas</button>
+        </div>
+        <button id="btnHeaderSun" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[#d9480f]">
+          <span id="headerSunText">☀ Modo Sol</span>
+        </button>
+        <button id="btnExportCsv" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[#d9480f]">
+          ↓ Exportar CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <!-- INTERACTIVE APP VIEW -->
+    <section id="appView" class="flex flex-col lg:flex-row items-start justify-center gap-8">
+      <!-- Left Rail -->
+      <aside class="w-full lg:w-72 shrink-0 space-y-4">
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Pantallas</h2>
+            <button id="btnResetDemo" class="text-xs text-[var(--muted-foreground)] hover:text-[#d9480f] underline">Reiniciar datos</button>
+          </div>
+          <nav id="screenRail" class="grid grid-cols-2 lg:grid-cols-1 gap-1.5"></nav>
+        </div>
+
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-2.5 text-xs">
+          <h3 class="font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Recomendaciones agregadas (v3)</h3>
+          <ul class="space-y-1.5 text-[var(--muted-foreground)]">
+            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">Mediciones eléctricas:</strong> V por fase, A por fase, desbalance % automático, megóhmetro (MΩ) y tierra (Ω).</span></li>
+            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">Lectura QR automática</strong> con <code class="font-tech">BarcodeDetector</code> + linterna + código manual.</span></li>
+            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">Sincronización en nube opcional:</strong> endpoint REST / Webhook configurable en Perfil (sin dejar de funcionar offline).</span></li>
+            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">PDF y CSV completos</strong> incluyendo termografía ΔT y pruebas eléctricas.</span></li>
+            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">Paquete PWA instalable</strong> listo en <code class="font-tech">rigtrack-pwa/</code> con service worker offline.</span></li>
+            <li class="flex gap-2"><span class="text-[#d9480f] font-bold">✓</span><span><strong class="text-[var(--foreground)]">Base v2 intacta:</strong> Modo Sol, botones para guantes, roles Técnico/Supervisor y aviso Ex/LOTO.</span></li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Live Phone -->
+      <div class="flex flex-col items-center w-full lg:w-auto">
+        <div id="phoneHost" class="w-full flex justify-center"></div>
+        <p id="phoneCaption" class="mt-3 text-xs text-[var(--muted-foreground)] text-center max-w-md"></p>
+      </div>
+    </section>
+
+    <!-- 6-SCREEN OVERVIEW GRID -->
+    <section id="gridView" class="hidden space-y-5">
+      <div class="border-b border-[var(--border)] pb-2">
+        <h2 class="text-base font-bold">Vista general — 6 pantallas principales (RigTrack v2)</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">Compara la jerarquía visual, la separación de color (naranja de acción vs rojo de peligro) y el Modo Sol.</p>
+      </div>
+      <div id="gridHost" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-7 justify-items-center"></div>
+    </section>
+  </main>
+
+  <!-- Printable Technical PDF Report -->
+  <section id="printReport"></section>
+
+  <!-- Hidden File Inputs for real photo capture -->
+  <input id="fileEvidenceInput" type="file" accept="image/*" capture="environment" class="hidden" />
+  <input id="fileThermalInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+  <script>
+    const STORAGE_KEY = 'rigtrack_v2_state';
+
+    const COMPONENT_PROFILES = {
+      bearing:  { label: 'Rodamiento / Motor',    normalMax: 65, warnMax: 85, refTemp: 40, unitHint: 'ISO 10816 / Clase F' },
+      terminal: { label: 'Bornera eléctrica',     normalMax: 55, warnMax: 75, refTemp: 35, unitHint: 'NETA MTS / ΔT conexión' },
+      vfd:      { label: 'Variador / Tablero VFD', normalMax: 50, warnMax: 68, refTemp: 32, unitHint: 'Electrónica de potencia' },
+      exhaust:  { label: 'Múltiple de escape',    normalMax: 380, warnMax: 480, refTemp: 180, unitHint: 'Motor diésel CAT' },
+      pump:     { label: 'Sello / Carcasa bomba', normalMax: 70, warnMax: 90, refTemp: 42, unitHint: 'API 610' }
+    };
+
+    const DEFAULT_STATE = () => ({
+      viewMode: 'app',
+      activeScreen: 'dashboard',
+      sunlight: false,
+      role: 'tecnico', // 'tecnico' | 'supervisor'
+      showPassword: false,
+      searchQuery: '',
+      scansToday: 12,
+      reportsCount: 28,
+      equipment: [
+        { id: 'GEN-CAT-02', name: 'Generador CAT-02', detail: '480V · 68°C · 1800 RPM', status: 'optimo', temp: 68, component: 'exhaust' },
+        { id: 'TBL-MCC-01', name: 'Tablero de Control', detail: 'MCC-01 · 440V · 71°C', status: 'alerta', temp: 71, component: 'terminal' },
+        { id: 'MTR-WIN-04', name: 'Motor Winche-04', detail: '125 A · 98°C · Rodamiento', status: 'critico', temp: 98, component: 'bearing' },
+        { id: 'BOM-07',     name: 'Bomba Transferencia-07', detail: '148 PSI · Sello mecánico', status: 'alerta', temp: 79, component: 'pump' }
+      ],
+      selectedEqId: 'MTR-WIN-04',
+      scanState: 'ready', // 'ready' | 'success'
+      manualCode: '',
+      flashlight: false,
+      cameraLive: false,
+      report: {
+        status: 'critico',
+        component: 'bearing',
+        temp: '98.4',
+        ambient: '34.0',
+        notes: 'Punto caliente en tapa delantera de rodamiento. Posible desalineación o falta de lubricación.',
+        priority: 'Alta',
+        thermalDataUrl: null,
+        thermalSim: false,
+        evidenceDataUrl: null,
+        evidenceName: null,
+        elec: {
+          v12: '478', v23: '481', v31: '474',
+          i1: '122', i2: '134', i3: '119',
+          meggerMOhm: '18',
+          groundOhm: '3.8'
+        }
+      },
+      syncEndpoint: '',
+      alertFilter: 'active', // 'active' | 'ack'
+      alerts: [
+        { id: 'ALT-401', level: 'CRÍTICA', title: 'Sobretemperatura en cilindro 3 (98°C)', equipment: 'GEN-CAT-02 · Generador CAT-02', time: 'Hace 4 min', metric: '98°C', ack: false, ackBy: null, ackTime: null, techNotes: [] },
+        { id: 'ALT-402', level: 'CRÍTICA', title: 'Combustible crítico (12%)', equipment: 'GEN-CAT-02 · Tanque diario', time: 'Hace 11 min', metric: '12%', ack: false, ackBy: null, ackTime: null, techNotes: [] },
+        { id: 'ALT-403', level: 'ALTA',    title: 'Presión de descarga elevada', equipment: 'BOM-07 · Bomba Transferencia-07', time: 'Hace 27 min', metric: '148 PSI', ack: false, ackBy: null, ackTime: null, techNotes: [] },
+        { id: 'ALT-398', level: 'ALTA',    title: 'Desbalance de fase en L2 (+9%)', equipment: 'TBL-MCC-01 · Tablero de Control', time: 'Hoy 08:15', metric: '442V', ack: true, ackBy: 'Ing. Carlos Méndez', ackTime: '08:42', techNotes: ['Verificado apriete de borneras L1-L2-L3'] }
+      ],
+      history: [
+        { id: 'REP-912', eqId: 'MTR-WIN-04', eqName: 'Motor Winche-04', component: 'Rodamiento / Motor', status: 'critico', temp: '98.4', deltaT: '64.4', vUnb: '0.8%', iUnb: '7.2%', megger: '18', ground: '3.8', priority: 'Alta', notes: 'Punto caliente en tapa delantera de rodamiento.', tech: 'Giovanni González', time: 'Hoy 10:41', sync: 'Pendiente' },
+        { id: 'REP-911', eqId: 'TBL-MCC-01', eqName: 'Tablero de Control', component: 'Bornera eléctrica', status: 'alerta', temp: '71.0', deltaT: '37.0', vUnb: '2.4%', iUnb: '6.1%', megger: '140', ground: '4.2', priority: 'Media', notes: 'Terminal L2 tibia bajo carga nominal.', tech: 'Giovanni González', time: 'Hoy 09:56', sync: 'Enviado' },
+        { id: 'REP-910', eqId: 'GEN-CAT-02', eqName: 'Generador CAT-02', component: 'Múltiple de escape', status: 'optimo', temp: '290.0', deltaT: '256.0', vUnb: '0.5%', iUnb: '2.1%', megger: '520', ground: '2.9', priority: 'Baja', notes: 'Lectura estable dentro de rango CAT.', tech: 'Giovanni González', time: 'Hoy 08:20', sync: 'Enviado' }
+      ],
+      prefs: {
+        criticalOnly: true,
+        vibrateOnScan: true,
+        autoOpenCard: false,
+        safetyExReminder: true
+      }
+    });
+
+    let state = loadState();
+    let toastMsg = null;
+    let cameraStream = null;
+    let qrScanTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return DEFAULT_STATE();
+        const parsed = JSON.parse(raw);
+        const def = DEFAULT_STATE();
+        return {
+          ...def,
+          ...parsed,
+          report: {
+            ...def.report,
+            ...(parsed.report || {}),
+            elec: { ...def.report.elec, ...((parsed.report && parsed.report.elec) || {}) }
+          },
+          prefs: { ...def.prefs, ...(parsed.prefs || {}) }
+        };
+      } catch {
+        return DEFAULT_STATE();
+      }
+    }
+
+    function saveState() {
+      try {
+        const slim = { ...state, cameraLive: false };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+      } catch {
+        // Ignore storage quota errors (e.g. very large uploaded photo)
+      }
+    }
+
+    function getUser() {
+      return state.role === 'supervisor'
+        ? { initials: 'CM', name: 'Ing. Carlos Méndez', title: 'Supervisor de Turno · Cuadrilla B', email: 'cmendez@rigtrack.field', idTag: 'SUP #014', roleLabel: 'SUPERVISOR' }
+        : { initials: 'GG', name: 'Giovanni González', title: 'Electricista Industrial · Cuadrilla B', email: 'starlugio@gmail.com', idTag: 'TEC #418', roleLabel: 'TÉCNICO' };
+    }
+
+    function getSelectedEq() {
+      return state.equipment.find(e => e.id === state.selectedEqId) || state.equipment[0];
+    }
+
+    function evalThermal(componentKey, tempStr, ambientStr) {
+      const prof = COMPONENT_PROFILES[componentKey] || COMPONENT_PROFILES.bearing;
+      const t = parseFloat(tempStr);
+      const a = parseFloat(ambientStr);
+      const validT = !isNaN(t);
+      const delta = validT && !isNaN(a) ? (t - a) : null;
+      let level = 'optimo';
+      let label = 'En rango';
+      if (validT) {
+        if (t >= prof.warnMax) { level = 'critico'; label = `CRÍTICO (≥${prof.warnMax}°C)`; }
+        else if (t >= prof.normalMax) { level = 'alerta'; label = `ALERTA (${prof.normalMax}–${prof.warnMax - 1}°C)`; }
+        else { level = 'optimo'; label = `ÓPTIMO (<${prof.normalMax}°C)`; }
+      }
+      return { prof, delta, level, label };
+    }
+
+    function calcUnbalance(aStr, bStr, cStr) {
+      const a = parseFloat(aStr), b = parseFloat(bStr), c = parseFloat(cStr);
+      if ([a, b, c].some(x => isNaN(x)) ) return null;
+      const avg = (a + b + c) / 3;
+      if (avg <= 0) return null;
+      const maxDev = Math.max(Math.abs(a - avg), Math.abs(b - avg), Math.abs(c - avg));
+      return (maxDev / avg) * 100;
+    }
+
+    function evalElectrical(elec) {
+      const vUnb = calcUnbalance(elec.v12, elec.v23, elec.v31);
+      const iUnb = calcUnbalance(elec.i1, elec.i2, elec.i3);
+      const meg = parseFloat(elec.meggerMOhm);
+      const gnd = parseFloat(elec.groundOhm);
+
+      const vLevel = vUnb === null ? 'optimo' : vUnb > 5 ? 'critico' : vUnb >= 2 ? 'alerta' : 'optimo';
+      const iLevel = iUnb === null ? 'optimo' : iUnb > 10 ? 'critico' : iUnb >= 5 ? 'alerta' : 'optimo';
+      const megLevel = isNaN(meg) ? 'optimo' : meg < 5 ? 'critico' : meg < 100 ? 'alerta' : 'optimo';
+      const gndLevel = isNaN(gnd) ? 'optimo' : gnd > 25 ? 'critico' : gnd > 5 ? 'alerta' : 'optimo';
+
+      const levels = [vLevel, iLevel, megLevel, gndLevel];
+      const overall = levels.includes('critico') ? 'critico' : levels.includes('alerta') ? 'alerta' : 'optimo';
+      return { vUnb, iUnb, meg: isNaN(meg) ? null : meg, gnd: isNaN(gnd) ? null : gnd, vLevel, iLevel, megLevel, gndLevel, overall };
+    }
+
+    const screenMeta = [
+      { id: 'login',     num: '01', title: 'Login',             desc: 'Identidad naranja industrial, ejemplo visible, aviso Ex/LOTO y acceso rápido PIN.' },
+      { id: 'dashboard', num: '02', title: 'Dashboard',         desc: 'Perfil, resumen operativo, búsqueda, equipos con color+ícono y QR en zona del pulgar.' },
+      { id: 'scan',      num: '03', title: 'Escáner QR',        desc: 'Cámara real con BarcodeDetector, linterna, código manual si hay grasa/lodo y confirmación háptica.' },
+      { id: 'report',    num: '04', title: 'Reporte + V/A/IR',  desc: 'Botones táctiles para guantes, termografía ΔT y mediciones eléctricas (V, A, MΩ, Ω).' },
+      { id: 'alerts',    num: '05', title: 'Alertas por Rol',   desc: 'Técnico añade notas; Supervisor reconoce y cierra alertas críticas.' },
+      { id: 'profile',   num: '06', title: 'Perfil y Ajustes',  desc: 'Selector de rol, Modo Sol, toggles táctiles y estado de sincronización offline.' },
+      { id: 'history',   num: '07', title: 'Historial / PDF',   desc: 'Cola offline persistente y exportación directa a reporte técnico imprimible (PDF).' }
+    ];
+
+    const icons = {
+      logo: (cls = 'w-10 h-10') => `<svg class="${cls}" viewBox="0 0 36 36" fill="none">
+        <rect x="2" y="2" width="32" height="32" rx="8" fill="#d9480f"/>
+        <path d="M18 7L10.5 29M18 7L25.5 29M13.5 21.5h9M15 15.5h6M8 29h20" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="18" cy="7" r="1.8" fill="#fff"/>
+      </svg>`,
+      sun: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" stroke-linecap="round"/></svg>`,
+      moon: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke-linejoin="round"/></svg>`,
+      sync: (cls = 'w-3.5 h-3.5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 01-15.36 6.36L3 16M3 12a9 9 0 0115.36-6.36L21 8" stroke-linecap="round"/><path d="M21 3v5h-5M3 21v-5h5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      camera: (cls = 'w-6 h-6') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.5 4h-5L7 7H4a2 2 0 00-2 2v9a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2h-3l-2.5-3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5"/></svg>`,
+      qr: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2" stroke-linecap="round"/><rect x="7" y="7" width="4" height="4" rx="0.5"/><rect x="13" y="7" width="4" height="4" rx="0.5"/><rect x="7" y="13" width="4" height="4" rx="0.5"/></svg>`,
+      search: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/></svg>`,
+      wrench: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" stroke-linejoin="round"/></svg>`,
+      alert: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke-linejoin="round"/><path d="M12 9v4m0 4h.01" stroke-linecap="round"/></svg>`,
+      clipboard: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3a1 1 0 011-1h4a1 1 0 011 1v1M9 10h6M9 14h6M9 18h3" stroke-linecap="round"/></svg>`,
+      history: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 3v5h5M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      user: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke-linecap="round"/></svg>`,
+      thermometer: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z" stroke-linejoin="round"/></svg>`,
+      check: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      shield: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.4 9.74-8 11-4.6-1.26-8-6-8-11V6l8-4z" stroke-linejoin="round"/></svg>`,
+      torch: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2h8l-1.5 5h-5L8 2zM9.5 7L9 20a2 2 0 002 2h2a2 2 0 002-2l-.5-13" stroke-linejoin="round"/></svg>`,
+      eye: (cls = 'w-5 h-5') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`,
+      mic: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0014 0M12 17v4m-3 0h6" stroke-linecap="round"/></svg>`,
+      upload: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      thermal: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="13" cy="12" r="4"/><path d="M7 8v8" stroke-linecap="round"/></svg>`,
+      pdf: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 15h8M8 11h3" stroke-linecap="round"/></svg>`,
+      chevron: (cls = 'w-4 h-4') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    };
+
+    function statusBadge(status) {
+      if (status === 'optimo') return `<span class="badge-ok inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold uppercase">● Óptimo</span>`;
+      if (status === 'alerta') return `<span class="badge-warn inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold uppercase">▲ Alerta</span>`;
+      return `<span class="badge-crit inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold uppercase">■ Crítico</span>`;
+    }
+
+    function pendingQueueCount() {
+      return state.history.filter(h => h.sync === 'Pendiente').length;
+    }
+
+    function topStatusBar(interactive) {
+      const q = pendingQueueCount();
+      return `
+        <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs font-tech border-b shrink-0" style="background: var(--rt-surface); border-color: var(--rt-border); color: var(--rt-text-muted);">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold" style="color: var(--rt-text);">11:12</span>
+            <span class="px-1.5 py-0.5 rounded font-bold" style="background: var(--rt-surface-2); color: var(--rt-text); font-size: 10px;">${state.role === 'supervisor' ? 'SUP' : 'TEC'}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold" style="background: ${q > 0 ? 'var(--rt-warn-soft)' : 'var(--rt-ok-soft)'}; color: ${q > 0 ? 'var(--rt-warn)' : 'var(--rt-ok)'}; font-size: 10px;">
+              ${icons.sync('w-3 h-3')} ${q > 0 ? `${q} COLA` : 'SYNC OK'}
+            </span>
+            <button ${interactive ? 'data-action="toggleSun"' : ''} class="h-7 px-2 rounded-md border flex items-center gap-1 font-bold" style="background: var(--rt-surface-2); border-color: var(--rt-border-strong); color: var(--rt-text); font-size: 10px;" title="Alternar Modo Sol">
+              ${state.sunlight ? icons.moon('w-3.5 h-3.5') : icons.sun('w-3.5 h-3.5')}
+              <span>${state.sunlight ? 'OSCURO' : 'SOL'}</span>
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function bottomNav(activeTab, interactive) {
+      const activeAlerts = state.alerts.filter(a => !a.ack).length;
+      const items = [
+        { id: 'dashboard', label: 'Equipos', icon: icons.wrench('w-5 h-5') },
+        { id: 'alerts',    label: 'Alertas', icon: icons.alert('w-5 h-5'), badge: activeAlerts },
+        { id: 'report',    label: 'Reportar', icon: icons.clipboard('w-5 h-5') },
+        { id: 'history',   label: 'Historial', icon: icons.history('w-5 h-5') },
+        { id: 'profile',   label: 'Perfil', icon: icons.user('w-5 h-5') }
+      ];
+      return `
+        <nav class="border-t grid grid-cols-5 px-1 pt-1.5 pb-2 shrink-0" style="background: var(--rt-nav-bg); border-color: var(--rt-border);">
+          ${items.map(it => {
+            const on = activeTab === it.id;
+            return `
+              <button ${interactive ? `data-nav="${it.id}"` : ''} class="relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg min-h-[48px]"
+                style="color: ${on ? 'var(--rt-brand)' : 'var(--rt-text-muted)'};">
+                <div class="relative">
+                  ${it.icon}
+                  ${it.badge ? `<span class="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#ef4444] text-white font-tech font-bold flex items-center justify-center" style="font-size: 10px;">${it.badge}</span>` : ''}
+                </div>
+                <span class="font-bold leading-none" style="font-size: 11px;">${it.label}</span>
+                ${on ? `<span class="w-5 h-0.5 rounded-full mt-0.5" style="background: var(--rt-brand);"></span>` : ''}
+              </button>`;
+          }).join('')}
+        </nav>`;
+    }
+
+    function renderLogin(interactive) {
+      return `
+        <div class="phone-screen">
+          ${topStatusBar(interactive)}
+          <div class="phone-scroll px-5 py-5 flex flex-col justify-between">
+            <div class="space-y-5">
+              <div class="pt-3 flex flex-col items-center text-center gap-2.5">
+                <div class="p-2 rounded-2xl border" style="background: var(--rt-surface); border-color: var(--rt-border);">
+                  ${icons.logo('w-14 h-14')}
+                </div>
+                <div>
+                  <h2 class="text-2xl font-black tracking-[0.14em] uppercase">RIG<span style="color: var(--rt-brand);">TRACK</span></h2>
+                  <p class="text-xs font-tech uppercase tracking-widest mt-0.5" style="color: var(--rt-text-muted);">Field Ops · v2.0 Offline-First</p>
+                </div>
+              </div>
+
+              <!-- Ex / LOTO Safety Notice -->
+              <div class="hazard-stripe rounded-xl border px-3 py-2 flex items-center gap-2 text-xs" style="border-color: var(--rt-crit-border);">
+                <span style="color: var(--rt-crit);">${icons.shield('w-4 h-4')}</span>
+                <span class="font-semibold">Área Clase I Div. 1: usar solo equipo certificado <strong class="font-tech">Ex / ATEX</strong>.</span>
+              </div>
+
+              <!-- Form -->
+              <div class="space-y-3.5">
+                <div class="space-y-1">
+                  <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--rt-text-muted);">Correo técnico</label>
+                  <input type="email" value="${getUser().email}" ${interactive ? 'id="loginEmail"' : 'readonly'}
+                    class="rt-input w-full h-14 rounded-xl px-4 text-sm font-tech font-semibold" />
+                  <p class="text-xs" style="color: var(--rt-text-dim);">Ejemplo: <span class="font-tech font-semibold">starlugio@gmail.com</span></p>
+                </div>
+
+                <div class="space-y-1">
+                  <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--rt-text-muted);">Contraseña</label>
+                  <div class="relative">
+                    <input type="${state.showPassword ? 'text' : 'password'}" value="••••••••••" readonly
+                      class="rt-input w-full h-14 rounded-xl pl-4 pr-12 text-sm font-tech font-semibold" />
+                    <button ${interactive ? 'data-action="togglePass"' : ''} class="absolute right-0 top-0 h-14 w-12 flex items-center justify-center" style="color: var(--rt-text-muted);" aria-label="Mostrar contraseña">
+                      ${icons.eye('w-5 h-5')}
+                    </button>
+                  </div>
+                </div>
+
+                <button ${interactive ? 'data-action="loginAsTech"' : ''} class="rt-btn-brand w-full h-14 rounded-xl text-base font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg">
+                  Ingresar como Técnico ${icons.chevron('w-5 h-5')}
+                </button>
+
+                <button ${interactive ? 'data-action="loginAsSup"' : ''} class="w-full h-12 rounded-xl border-2 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2"
+                  style="background: var(--rt-surface); border-color: var(--rt-border-strong); color: var(--rt-text);">
+                  ${icons.shield('w-4 h-4')} Entrar en modo Supervisor (demo)
+                </button>
+              </div>
+            </div>
+
+            <div class="pt-5 text-center space-y-1">
+              <p class="text-xs font-tech font-bold" style="color: var(--rt-ok);">● Base local lista · Sin señal requerida</p>
+              <p class="text-xs" style="color: var(--rt-text-dim);">Botones de 48–64 px para uso con guantes</p>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderDashboard(interactive) {
+      const user = getUser();
+      const activeAlerts = state.alerts.filter(a => !a.ack).length;
+      const filtered = state.equipment.filter(e => {
+        if (!interactive || !state.searchQuery.trim()) return true;
+        const q = state.searchQuery.toLowerCase();
+        return e.name.toLowerCase().includes(q) || e.id.toLowerCase().includes(q);
+      });
+
+      return `
+        <div class="phone-screen">
+          ${topStatusBar(interactive)}
+          <div class="phone-scroll px-3.5 pt-3 pb-24 space-y-3">
+            <!-- Profile Card -->
+            <div class="rt-card rounded-xl p-3 flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-xl font-black font-tech text-base flex items-center justify-center shrink-0 text-white" style="background: var(--rt-brand);">${user.initials}</div>
+                <div class="min-w-0">
+                  <p class="text-sm font-extrabold truncate">${user.name}</p>
+                  <p class="text-xs truncate" style="color: var(--rt-text-muted);">${user.title}</p>
+                  <p class="text-xs font-tech mt-0.5" style="color: var(--rt-ok);">● Pozo LZ-14 · Turno Diurno</p>
+                </div>
+              </div>
+              <span class="text-xs font-tech font-bold px-2 py-1 rounded border shrink-0" style="background: var(--rt-surface-2); border-color: var(--rt-border-strong);">${user.idTag}</span>
+            </div>
+
+            <!-- KPIs -->
+            <div class="grid grid-cols-3 gap-2">
+              <div class="rt-card rounded-xl p-2.5 text-center">
+                <p class="text-xl font-black font-tech leading-tight">${state.scansToday}</p>
+                <p class="text-xs font-semibold leading-tight mt-0.5" style="color: var(--rt-text-muted);">Escaneos hoy</p>
+              </div>
+              <button ${interactive ? 'data-nav="alerts"' : ''} class="rt-card rounded-xl p-2.5 text-center border-2" style="border-color: ${activeAlerts > 0 ? 'var(--rt-crit-border)' : 'var(--rt-border)'};">
+                <p class="text-xl font-black font-tech leading-tight" style="color: ${activeAlerts > 0 ? 'var(--rt-crit)' : 'var(--rt-ok)'};">${activeAlerts}</p>
+                <p class="text-xs font-semibold leading-tight mt-0.5" style="color: var(--rt-text-muted);">Alertas pend.</p>
+              </button>
+              <button ${interactive ? 'data-nav="history"' : ''} class="rt-card rounded-xl p-2.5 text-center">
+                <p class="text-xl font-black font-tech leading-tight">${state.reportsCount}</p>
+                <p class="text-xs font-semibold leading-tight mt-0.5" style="color: var(--rt-text-muted);">Registros</p>
+              </button>
+            </div>
+
+            <!-- Search -->
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2" style="color: var(--rt-text-muted);">${icons.search('w-5 h-5')}</span>
+              <input ${interactive ? 'id="eqSearch"' : 'readonly'} type="text" value="${interactive ? state.searchQuery : ''}" placeholder="Buscar por equipo o código..."
+                class="rt-input w-full h-12 rounded-xl pl-11 pr-3 text-sm font-medium" />
+            </div>
+
+            <!-- Assigned Equipment -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between px-0.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider" style="color: var(--rt-text-muted);">Equipos asignados (${filtered.length})</h3>
+                <span class="text-xs font-tech" style="color: var(--rt-text-dim);">Toca para inspeccionar</span>
+              </div>
+
+              ${filtered.map(eq => `
+                <button ${interactive ? `data-eq="${eq.id}"` : ''} class="rt-card w-full rounded-xl p-3 flex items-center justify-between gap-2 text-left min-h-[70px]"
+                  style="border-left: 4px solid ${eq.status === 'critico' ? 'var(--rt-crit)' : eq.status === 'alerta' ? 'var(--rt-warn)' : 'var(--rt-ok)'};">
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-tech text-xs font-bold px-1.5 py-0.5 rounded" style="background: var(--rt-surface-2); color: var(--rt-text-muted);">${eq.id}</span>
+                      ${statusBadge(eq.status)}
+                    </div>
+                    <p class="text-sm font-bold truncate">${eq.name}</p>
+                    <p class="text-xs font-tech" style="color: var(--rt-text-muted);">${eq.detail}</p>
+                  </div>
+                  <span style="color: var(--rt-text-dim);">${icons.chevron('w-5 h-5')}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Floating Brand Orange QR CTA (Separated from Critical Red!) -->
+          <div class="absolute right-3.5 left-3.5 bottom-[76px] pointer-events-none flex justify-end">
+            <button ${interactive ? 'data-nav="scan"' : ''} class="pointer-events-auto rt-btn-brand h-16 px-5 rounded-2xl shadow-2xl flex items-center gap-3 font-black uppercase tracking-wider text-sm border-2"
+              style="border-color: rgba(255,255,255,0.3); box-shadow: 0 10px 28px rgba(217,72,15,0.45);">
+              ${icons.camera('w-6 h-6')}
+              <span>Escanear QR</span>
+            </button>
+          </div>
+
+          ${bottomNav('dashboard', interactive)}
+        </div>`;
+    }
+
+    function renderScan(interactive) {
+      const isSuccess = interactive ? state.scanState === 'success' : true;
+      return `
+        <div class="phone-screen">
+          ${topStatusBar(interactive)}
+          <div class="px-3.5 py-2.5 flex items-center justify-between border-b shrink-0" style="background: var(--rt-surface); border-color: var(--rt-border);">
+            <button ${interactive ? 'data-nav="dashboard"' : ''} class="h-10 px-3 rounded-lg border text-xs font-bold uppercase" style="border-color: var(--rt-border-strong);">← Volver</button>
+            <span class="text-xs font-black uppercase tracking-wider">Escáner QR</span>
+            <button ${interactive ? 'data-action="toggleFlash"' : ''} class="h-10 w-10 rounded-lg border flex items-center justify-center"
+              style="border-color: ${state.flashlight ? '#f59e0b' : 'var(--rt-border-strong)'}; color: ${state.flashlight ? '#f59e0b' : 'var(--rt-text-muted)'}; background: ${state.flashlight ? 'rgba(245,158,11,0.18)' : 'transparent'};"
+              aria-label="Linterna">
+              ${icons.torch('w-5 h-5')}
+            </button>
+          </div>
+
+          <div class="phone-scroll flex flex-col items-center justify-between px-4 py-4 gap-3" style="background: var(--rt-scan-bg); color: #f3f4f6;">
+            <div class="px-3.5 py-1.5 rounded-full bg-black/80 border border-neutral-700 text-xs font-bold text-center">
+              Apunta al código QR del equipo
+            </div>
+
+            <!-- Viewfinder -->
+            <div class="relative w-56 h-56 rounded-2xl flex items-center justify-center overflow-hidden bg-neutral-900 border border-neutral-700 shrink-0"
+              style="background: radial-gradient(circle at center, ${state.flashlight ? 'rgba(253,230,138,0.28)' : 'rgba(55,65,81,0.25)'} 0%, #050608 75%);">
+              ${interactive && state.cameraLive ? `<video id="liveQrVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover opacity-80"></video>` : ''}
+
+              <span class="absolute top-0 left-0 w-9 h-9 border-t-4 border-l-4 border-[#f97316] rounded-tl-xl z-10"></span>
+              <span class="absolute top-0 right-0 w-9 h-9 border-t-4 border-r-4 border-[#f97316] rounded-tr-xl z-10"></span>
+              <span class="absolute bottom-0 left-0 w-9 h-9 border-b-4 border-l-4 border-[#f97316] rounded-bl-xl z-10"></span>
+              <span class="absolute bottom-0 right-0 w-9 h-9 border-b-4 border-r-4 border-[#f97316] rounded-br-xl z-10"></span>
+
+              ${!(interactive && state.cameraLive) ? `
+                <div class="bg-white p-2.5 rounded-lg shadow-xl flex flex-col items-center gap-1 z-10">
+                  <svg class="w-24 h-24 text-black" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M2 2h8v8H2V2zm2 2v4h4V4H4zm10-2h8v8h-8V2zm2 2v4h4V4h-4zM2 14h8v8H2v-8zm2 2v4h4v-4H4zm10 0h2v2h-2v-2zm4 0h4v2h-4v-2zm-2 2h2v2h-2v-2zm4 2h2v2h-2v-2zm-4 0h2v2h-2v-2zm-2 0h2v2h-2v-2z"/>
+                  </svg>
+                  <span class="font-tech text-xs font-black text-black tracking-wider">MTR-WIN-04</span>
+                </div>
+              ` : ''}
+
+              <div class="scan-laser absolute top-3 left-3 right-3 h-0.5 bg-[#f97316] shadow-[0_0_12px_#f97316] z-20"></div>
+            </div>
+
+            <div class="w-full space-y-2.5">
+              ${isSuccess ? `
+                <div class="w-full rounded-xl p-3 border-2 border-emerald-500 bg-emerald-950/90 space-y-2.5">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-full bg-emerald-500 text-black flex items-center justify-center shrink-0">${icons.check('w-5 h-5')}</div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold uppercase text-emerald-400">Lectura exitosa ${state.prefs.vibrateOnScan ? '· Vibración OK' : ''}</p>
+                      <p class="text-sm font-extrabold text-white truncate">Motor Winche-04 (MTR-WIN-04)</p>
+                    </div>
+                  </div>
+                  <button ${interactive ? 'data-action="goReportFromScan"' : ''} class="rt-btn-brand w-full h-12 rounded-xl text-xs font-black uppercase tracking-wider">
+                    Abrir ficha y reportar →
+                  </button>
+                </div>
+              ` : `
+                <div class="grid grid-cols-2 gap-2">
+                  <button ${interactive ? 'data-action="simScan"' : ''} class="rt-btn-brand h-13 py-3 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5">
+                    ${icons.qr('w-4 h-4')} Simular QR
+                  </button>
+                  <button ${interactive ? 'data-action="toggleLiveCam"' : ''} class="h-13 py-3 rounded-xl border border-neutral-500 bg-neutral-900 text-xs font-bold uppercase tracking-wider text-white">
+                    ${state.cameraLive ? 'Detener cámara' : 'Usar cámara'}
+                  </button>
+                </div>
+              `}
+
+              <!-- Manual Fallback -->
+              <div class="rounded-xl p-2.5 border border-neutral-700 bg-neutral-900/90 space-y-2">
+                <p class="text-xs font-bold text-neutral-300">¿QR sucio, con grasa o ilegible?</p>
+                <div class="flex gap-2">
+                  <input ${interactive ? 'id="manualEqInput"' : 'readonly'} type="text" value="${interactive ? state.manualCode : 'GEN-CAT-02'}" placeholder="Ej: GEN-CAT-02"
+                    class="flex-1 h-11 rounded-lg px-3 text-xs font-tech font-bold bg-black border border-neutral-600 text-white uppercase" />
+                  <button ${interactive ? 'data-action="lookupManual"' : ''} class="h-11 px-4 rounded-lg bg-neutral-700 text-white text-xs font-black uppercase">Abrir</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${bottomNav('scan', interactive)}
+        </div>`;
+    }
+
+    function renderReport(interactive) {
+      const eq = getSelectedEq();
+      const ev = evalThermal(state.report.component, state.report.temp, state.report.ambient);
+      const r = state.report;
+      const el = evalElectrical(r.elec);
+
+      return `
+        <div class="phone-screen">
+          ${topStatusBar(interactive)}
+          <div class="px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0" style="background: var(--rt-surface); border-color: var(--rt-border);">
+            <div class="min-w-0">
+              <p class="text-xs uppercase font-bold" style="color: var(--rt-text-muted);">Equipo inspeccionado</p>
+              <h2 class="text-sm font-black font-tech truncate">${eq.id} · ${eq.name}</h2>
+            </div>
+            ${statusBadge(r.status)}
+          </div>
+
+          <div class="phone-scroll px-3.5 py-3 space-y-3.5">
+            <!-- BIG Gloved-Hand Status Selector (Replaces native dropdown!) -->
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--rt-text-muted);">Estado del equipo (botones grandes)</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${[
+                  { id: 'optimo',  label: '● Óptimo',  bg: '#059669' },
+                  { id: 'alerta',  label: '▲ Alerta',  bg: '#d97706' },
+                  { id: 'critico', label: '■ Crítico', bg: '#dc2626' }
+                ].map(opt => {
+                  const on = r.status === opt.id;
+                  return `<button ${interactive ? `data-rep-status="${opt.id}"` : ''} class="h-13 py-3 rounded-xl border-2 text-xs font-black uppercase tracking-wide transition-colors"
+                    style="background: ${on ? opt.bg : 'var(--rt-surface)'}; color: ${on ? '#fff' : 'var(--rt-text)'}; border-color: ${on ? opt.bg : 'var(--rt-border-strong)'};">
+                    ${opt.label}
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Thermography Pro Card with Component + Delta T -->
+            <div class="rt-card rounded-xl p-3 space-y-2.5 border-2" style="border-color: ${ev.level === 'critico' ? 'var(--rt-crit-border)' : ev.level === 'alerta' ? 'var(--rt-warn)' : 'var(--rt-border-strong)'};">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: var(--rt-brand-soft); color: var(--rt-brand);">${icons.thermometer('w-5 h-5')}</span>
+                  <div class="min-w-0">
+                    <p class="text-xs font-black uppercase tracking-wider truncate">Termografía Infrarroja</p>
+                    <p class="text-xs font-tech truncate" style="color: var(--rt-text-dim);">${ev.prof.unitHint}</p>
+                  </div>
+                </div>
+                <span id="thermalEvalBadge" class="${ev.level === 'critico' ? 'badge-crit' : ev.level === 'alerta' ? 'badge-warn' : 'badge-ok'} px-2 py-0.5 rounded text-xs font-bold font-tech shrink-0">
+                  ${ev.level.toUpperCase()}
+                </span>
+              </div>
+
+              <!-- Component reference -->
+              <select ${interactive ? 'id="compSelect"' : 'disabled'} class="rt-input w-full h-11 rounded-lg px-3 text-xs font-bold">
+                ${Object.entries(COMPONENT_PROFILES).map(([k, v]) => `<option value="${k}" ${r.component === k ? 'selected' : ''}>Componente: ${v.label} (máx. norm. ${v.normalMax}°C)</option>`).join('')}
+              </select>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="text-xs font-bold block mb-0.5" style="color: var(--rt-text-muted);">Medida (°C)</label>
+                  <input ${interactive ? 'id="tempInput"' : 'readonly'} type="number" step="0.1" value="${r.temp}"
+                    class="rt-input w-full h-12 rounded-xl px-2.5 text-lg font-black font-tech" />
+                </div>
+                <div>
+                  <label class="text-xs font-bold block mb-0.5" style="color: var(--rt-text-muted);">Amb. (°C)</label>
+                  <input ${interactive ? 'id="ambientInput"' : 'readonly'} type="number" step="0.1" value="${r.ambient}"
+                    class="rt-input w-full h-12 rounded-xl px-2.5 text-lg font-black font-tech" />
+                </div>
+                <div class="rounded-xl border flex flex-col items-center justify-center p-1" style="background: var(--rt-surface-2); border-color: var(--rt-border-strong);">
+                  <span class="text-xs font-bold" style="color: var(--rt-text-muted);">ΔT</span>
+                  <span id="deltaTReadout" class="text-lg font-black font-tech" style="color: ${ev.level === 'critico' ? 'var(--rt-crit)' : 'var(--rt-text)'};">${ev.delta !== null ? `${ev.delta.toFixed(1)}°` : '--'}</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button ${interactive ? 'data-action="uploadThermal"' : ''} class="h-11 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5"
+                  style="background: ${r.thermalDataUrl ? 'var(--rt-ok-soft)' : 'var(--rt-surface-2)'}; border-color: ${r.thermalDataUrl ? 'var(--rt-ok)' : 'var(--rt-border-strong)'};">
+                  ${icons.thermal('w-4 h-4')}
+                  <span>${r.thermalDataUrl ? 'Foto real ✓' : 'Subir térmica'}</span>
+                </button>
+                <button ${interactive ? 'data-action="toggleThermalSim"' : ''} class="h-11 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5"
+                  style="background: ${r.thermalSim ? 'var(--rt-brand-soft)' : 'var(--rt-surface-2)'}; border-color: ${r.thermalSim ? 'var(--rt-brand)' : 'var(--rt-border-strong)'};">
+                  <span>${r.thermalSim ? 'Ocultar mapa' : 'Ver mapa IR'}</span>
+                </button>
+              </div>
+
+              ${r.thermalDataUrl ? `
+                <img src="${r.thermalDataUrl}" alt="Foto térmica" class="w-full h-24 object-cover rounded-lg border border-neutral-600" />
+              ` : (r.thermalSim || !interactive) ? `
+                <div class="relative rounded-lg overflow-hidden h-20 thermal-gradient border border-neutral-600 flex items-end justify-between px-2.5 py-1.5 text-white font-tech text-xs">
+                  <span id="thermalMaxLabel" class="bg-black/70 px-1.5 py-0.5 rounded font-bold">MAX ${r.temp}°C</span>
+                  <span class="bg-black/70 px-1.5 py-0.5 rounded">ε=0.95 · ΔT ${ev.delta !== null ? ev.delta.toFixed(1) : '--'}°C</span>
+                  <span class="absolute top-2 right-[34%] w-4 h-4 rounded-full border-2 border-white"></span>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Industrial Electrical Measurements (V / A / MΩ / Ω) -->
+            <div class="rt-card rounded-xl p-3 space-y-2.5 border-2" style="border-color: ${el.overall === 'critico' ? 'var(--rt-crit-border)' : el.overall === 'alerta' ? 'var(--rt-warn)' : 'var(--rt-border-strong)'};">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-black uppercase tracking-wider">⚡ Mediciones Eléctricas</p>
+                  <p class="text-xs font-tech" style="color: var(--rt-text-dim);">Desbalance NEMA · IEEE 43 · Tierra</p>
+                </div>
+                <span id="elecOverallBadge" class="${el.overall === 'critico' ? 'badge-crit' : el.overall === 'alerta' ? 'badge-warn' : 'badge-ok'} px-2 py-0.5 rounded text-xs font-bold font-tech shrink-0">
+                  ${el.overall.toUpperCase()}
+                </span>
+              </div>
+
+              <!-- 3-Phase Voltage -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold" style="color: var(--rt-text-muted);">Voltaje entre fases (V)</span>
+                  <span id="vUnbReadout" class="font-tech font-bold" style="color: ${el.vLevel === 'critico' ? 'var(--rt-crit)' : el.vLevel === 'alerta' ? 'var(--rt-warn)' : 'var(--rt-ok)'};">Desb. ${el.vUnb !== null ? el.vUnb.toFixed(1) + '%' : '--'}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <input ${interactive ? 'data-elec="v12"' : 'readonly'} type="number" value="${r.elec.v12}" placeholder="L1-L2" class="rt-input h-10 rounded-lg px-2 text-xs font-tech font-bold text-center" />
+                  <input ${interactive ? 'data-elec="v23"' : 'readonly'} type="number" value="${r.elec.v23}" placeholder="L2-L3" class="rt-input h-10 rounded-lg px-2 text-xs font-tech font-bold text-center" />
+                  <input ${interactive ? 'data-elec="v31"' : 'readonly'} type="number" value="${r.elec.v31}" placeholder="L3-L1" class="rt-input h-10 rounded-lg px-2 text-xs font-tech font-bold text-center" />
+                </div>
+              </div>
+
+              <!-- 3-Phase Current -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold" style="color: var(--rt-text-muted);">Corriente por fase (A)</span>
+                  <span id="iUnbReadout" class="font-tech font-bold" style="color: ${el.iLevel === 'critico' ? 'var(--rt-crit)' : el.iLevel === 'alerta' ? 'var(--rt-warn)' : 'var(--rt-ok)'};">Desb. ${el.iUnb !== null ? el.iUnb.toFixed(1) + '%' : '--'}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <input ${interactive ? 'data-elec="i1"' : 'readonly'} type="number" step="0.1" value="${r.elec.i1}" placeholder="I-L1" class="rt-input h-10 rounded-lg px-2 text-xs font-tech font-bold text-center" />
+                  <input ${interactive ? 'data-elec="i2"' : 'readonly'} type="number" step="0.1" value="${r.elec.i2}" placeholder="I-L2" class="rt-input h-10 rounded-lg px-2 text-xs font-tech font-bold text-center" />
+                  <input ${interactive ? 'data-elec="i3"' : 'readonly'} type="number" step="0.1" value="${r.elec.i3}" placeholder="I-L3" class="rt-input h-10 rounded-lg px-2 text-xs font-tech font-bold text-center" />
+                </div>
+              </div>
+
+              <!-- Megger & Grounding -->
+              <div class="grid grid-cols-2 gap-2 pt-0.5">
+                <div>
+                  <label class="text-xs font-bold block mb-0.5 flex items-center justify-between" style="color: var(--rt-text-muted);">
+                    <span>Aislamiento (MΩ)</span>
+                    <span id="megDot" class="font-tech font-bold" style="color: ${el.megLevel === 'critico' ? 'var(--rt-crit)' : el.megLevel === 'alerta' ? 'var(--rt-warn)' : 'var(--rt-ok)'};">${el.megLevel === 'critico' ? '■' : el.megLevel === 'alerta' ? '▲' : '●'}</span>
+                  </label>
+                  <input ${interactive ? 'data-elec="meggerMOhm"' : 'readonly'} type="number" step="0.1" value="${r.elec.meggerMOhm}" placeholder="MΩ" class="rt-input w-full h-10 rounded-lg px-2.5 text-sm font-tech font-black" />
+                </div>
+                <div>
+                  <label class="text-xs font-bold block mb-0.5 flex items-center justify-between" style="color: var(--rt-text-muted);">
+                    <span>Puesta a tierra (Ω)</span>
+                    <span id="gndDot" class="font-tech font-bold" style="color: ${el.gndLevel === 'critico' ? 'var(--rt-crit)' : el.gndLevel === 'alerta' ? 'var(--rt-warn)' : 'var(--rt-ok)'};">${el.gndLevel === 'critico' ? '■' : el.gndLevel === 'alerta' ? '▲' : '●'}</span>
+                  </label>
+                  <input ${interactive ? 'data-elec="groundOhm"' : 'readonly'} type="number" step="0.1" value="${r.elec.groundOhm}" placeholder="Ω" class="rt-input w-full h-10 rounded-lg px-2.5 text-sm font-tech font-black" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Description + Voice Dictation -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--rt-text-muted);">Descripción de la falla o novedad</label>
+                <button ${interactive ? 'data-action="dictate"' : ''} class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold"
+                  style="background: var(--rt-surface-2); border-color: var(--rt-border-strong);">
+                  ${icons.mic('w-3.5 h-3.5')} Dictar
+                </button>
+              </div>
+              <textarea ${interactive ? 'id="repNotes"' : 'readonly'} rows="3" placeholder="Ej: Vibración excesiva en acople o recalentamiento en bornera..."
+                class="rt-input w-full rounded-xl p-3 text-sm leading-snug resize-none">${r.notes}</textarea>
+            </div>
+
+            <!-- Photo Evidence -->
+            <div class="space-y-2">
+              <button ${interactive ? 'data-action="uploadEvidence"' : ''} class="w-full h-12 rounded-xl border border-dashed flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-wider"
+                style="background: ${r.evidenceDataUrl ? 'var(--rt-ok-soft)' : 'var(--rt-surface)'}; border-color: ${r.evidenceDataUrl ? 'var(--rt-ok)' : 'var(--rt-border-strong)'}; color: ${r.evidenceDataUrl ? 'var(--rt-ok)' : 'var(--rt-text)'};">
+                ${r.evidenceDataUrl ? icons.check('w-4 h-4') : icons.upload('w-4 h-4')}
+                <span>${r.evidenceDataUrl ? `Adjuntada: ${r.evidenceName}` : 'Subir Foto de evidencia (cámara/archivo)'}</span>
+              </button>
+              ${r.evidenceDataUrl ? `<img src="${r.evidenceDataUrl}" alt="Evidencia" class="w-full h-24 object-cover rounded-xl border" style="border-color: var(--rt-border);" />` : ''}
+            </div>
+
+            <!-- Priority -->
+            <div class="space-y-1.5">
+              <label class="text-xs font-bold uppercase tracking-wider" style="color: var(--rt-text-muted);">Prioridad</label>
+              <div class="grid grid-cols-3 gap-2">
+                ${['Baja', 'Media', 'Alta'].map(p => {
+                  const on = r.priority === p;
+                  return `<button ${interactive ? `data-rep-prio="${p}"` : ''} class="h-12 rounded-xl border-2 text-xs font-black uppercase tracking-wider"
+                    style="background: ${on ? (p === 'Alta' ? '#dc2626' : p === 'Media' ? '#d97706' : '#059669') : 'var(--rt-surface)'}; color: ${on ? '#fff' : 'var(--rt-text)'}; border-color: ${on ? 'transparent' : 'var(--rt-border-strong)'};">
+                    ${p}
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="space-y-2 pb-1">
+              <button ${interactive ? 'data-action="submitReport"' : ''} class="rt-btn-brand w-full h-14 rounded-xl text-sm font-black uppercase tracking-wider shadow-lg">
+                Guardar y Enviar Reporte
+              </button>
+              <button ${interactive ? 'data-action="printCurrentReport"' : ''} class="w-full h-11 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2"
+                style="background: var(--rt-surface); border-color: var(--rt-border-strong);">
+                ${icons.pdf('w-4 h-4')} Vista previa / Imprimir PDF
+              </button>
+            </div>
+          </div>
+
+          ${bottomNav('report', interactive)}
+        </div>`;
+    }
+
+    function renderAlerts(interactive) {
+      const isSup = state.role === 'supervisor';
+      const activeCount = state.alerts.filter(a => !a.ack).length;
+      const ackCount = state.alerts.filter(a => a.ack).length;
+      const list = state.alerts.filter(a => state.alertFilter === 'active' ? !a.ack : a.ack);
+
+      return `
+        <div class="phone-screen">
+          ${topStatusBar(interactive)}
+          <div class="px-3.5 py-2.5 border-b space-y-2.5 shrink-0" style="background: var(--rt-surface); border-color: var(--rt-border);">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-black uppercase tracking-wide">Alertas Críticas</h2>
+                <p class="text-xs font-tech" style="color: var(--rt-text-muted);">
+                  Rol actual: <strong style="color: ${isSup ? 'var(--rt-ok)' : 'var(--rt-warn)'};">${isSup ? 'SUPERVISOR (puede cerrar)' : 'TÉCNICO (solo comentar)'}</strong>
+                </p>
+              </div>
+              <button ${interactive ? 'data-action="switchRole"' : ''} class="px-2.5 py-1.5 rounded-lg border text-xs font-bold uppercase"
+                style="background: var(--rt-surface-2); border-color: var(--rt-border-strong);">
+                Cambiar rol
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl" style="background: var(--rt-surface-2);">
+              <button ${interactive ? 'data-alert-filter="active"' : ''} class="h-10 rounded-lg text-xs font-black uppercase"
+                style="background: ${state.alertFilter === 'active' ? '#dc2626' : 'transparent'}; color: ${state.alertFilter === 'active' ? '#fff' : 'var(--rt-text-muted)'};">
+                Activas (${activeCount})
+              </button>
+              <button ${interactive ? 'data-alert-filter="ack"' : ''} class="h-10 rounded-lg text-xs font-black uppercase"
+                style="background: ${state.alertFilter === 'ack' ? 'var(--rt-surface-3)' : 'transparent'}; color: ${state.alertFilter === 'ack' ? 'var(--rt-text)' : 'var(--rt-text-muted)'};">
+                Reconocidas (${ackCount})
+              </button>
+            </div>
+          </div>
+
+          <div class="phone-scroll px-3.5 py-3 space-y-3">
+            ${list.length === 0 ? `
+              <div class="rt-card rounded-xl p-6 text-center space-y-1">
+                <p class="text-sm font-bold">Sin alertas en esta vista</p>
+                <p class="text-xs" style="color: var(--rt-text-muted);">Excelente estado operativo.</p>
+              </div>
+            ` : list.map(a => {
+              const isCrit = a.level === 'CRÍTICA';
+              return `
+                <article class="rt-card rounded-xl overflow-hidden border-2" style="border-color: ${a.ack ? 'var(--rt-border)' : (isCrit ? 'var(--rt-crit-border)' : 'var(--rt-warn)')};">
+                  <div class="px-3 py-1.5 flex items-center justify-between text-xs font-black font-tech"
+                    style="background: ${a.ack ? 'var(--rt-surface-2)' : (isCrit ? 'var(--rt-crit-soft)' : 'var(--rt-warn-soft)')}; color: ${a.ack ? 'var(--rt-text-muted)' : (isCrit ? 'var(--rt-crit)' : 'var(--rt-warn)')};">
+                    <span>${isCrit ? '■ ' : '▲ '}${a.level} · ${a.id}</span>
+                    <span>${a.time}</span>
+                  </div>
+                  <div class="p-3 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <p class="text-sm font-extrabold leading-snug">${a.title}</p>
+                        <p class="text-xs font-tech mt-0.5" style="color: var(--rt-text-muted);">${a.equipment}</p>
+                      </div>
+                      <span class="px-2 py-1 rounded-lg text-xs font-black font-tech shrink-0" style="background: var(--rt-surface-2);">${a.metric}</span>
+                    </div>
+
+                    ${a.techNotes.length ? `
+                      <div class="rounded-lg p-2 space-y-1 text-xs" style="background: var(--rt-surface-2);">
+                        ${a.techNotes.map(n => `<p>• ${n}</p>`).join('')}
+                      </div>
+                    ` : ''}
+
+                    ${a.ack ? `
+                      <div class="flex items-center gap-2 text-xs font-bold px-2.5 py-2 rounded-lg" style="background: var(--rt-ok-soft); color: var(--rt-ok);">
+                        ${icons.check('w-4 h-4')}
+                        <span>Reconocida por ${a.ackBy} · ${a.ackTime}</span>
+                      </div>
+                    ` : isSup ? `
+                      <button ${interactive ? `data-ack="${a.id}"` : ''} class="rt-btn-brand w-full h-12 rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2">
+                        ${icons.check('w-4 h-4')} Reconocida / Atendida
+                      </button>
+                    ` : `
+                      <button ${interactive ? `data-comment="${a.id}"` : ''} class="w-full h-11 rounded-xl border-2 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2"
+                        style="background: var(--rt-surface-2); border-color: var(--rt-border-strong); color: var(--rt-text);">
+                        + Añadir nota de campo (Supervisor cierra)
+                      </button>
+                    `}
+                  </div>
+                </article>`;
+            }).join('')}
+          </div>
+
+          ${bottomNav('alerts', interactive)}
+        </div>`;
+    }
+
+    function renderProfile(interactive) {
+      const user = getUser();
+      const q = pendingQueueCount();
+      const toggles = [
+        { key: 'criticalOnly',     title: 'Solo alertas críticas',       desc: 'Silenciar avisos informativos en turno' },
+        { key: 'vibrateOnScan',    title: 'Vibrar al escanear',          desc: 'Confirmación háptica para usar con guantes' },
+        { key: 'autoOpenCard',     title: 'Abrir ficha automáticamente', desc: 'Ir directo al reporte tras leer el QR' },
+        { key: 'safetyExReminder', title: 'Aviso Ex / LOTO al iniciar',  desc: 'Recordatorio de área clasificada' }
+      ];
+
+      return `
+        <div class="phone-screen">
+          ${topStatusBar(interactive)}
+          <div class="px-4 py-3 border-b shrink-0" style="background: var(--rt-surface); border-color: var(--rt-border);">
+            <h2 class="text-base font-black uppercase tracking-wide">Perfil y Preferencias</h2>
+          </div>
+
+          <div class="phone-scroll px-3.5 py-3.5 space-y-3.5">
+            <div class="rt-card rounded-xl p-3.5 flex items-center gap-3">
+              <div class="w-14 h-14 rounded-2xl text-white font-black font-tech text-lg flex items-center justify-center shrink-0" style="background: var(--rt-brand);">${user.initials}</div>
+              <div class="min-w-0 space-y-0.5">
+                <h3 class="text-sm font-extrabold truncate">${user.name}</h3>
+                <p class="text-xs font-semibold truncate" style="color: var(--rt-text-muted);">${user.title}</p>
+                <p class="text-xs font-tech truncate" style="color: var(--rt-text-dim);">${user.email}</p>
+                <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded text-xs font-bold" style="background: var(--rt-ok-soft); color: var(--rt-ok);">
+                  ${icons.shield('w-3.5 h-3.5')} Áreas Clasificadas · LOTO
+                </span>
+              </div>
+            </div>
+
+            <!-- Role Switcher -->
+            <div class="rt-card rounded-xl p-3 space-y-2">
+              <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--rt-text-muted);">Permiso activo (simulación de rol)</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button ${interactive ? 'data-set-role="tecnico"' : ''} class="h-11 rounded-xl border-2 text-xs font-black uppercase"
+                  style="background: ${state.role === 'tecnico' ? 'var(--rt-brand)' : 'var(--rt-surface-2)'}; color: ${state.role === 'tecnico' ? '#fff' : 'var(--rt-text)'}; border-color: transparent;">
+                  Técnico
+                </button>
+                <button ${interactive ? 'data-set-role="supervisor"' : ''} class="h-11 rounded-xl border-2 text-xs font-black uppercase"
+                  style="background: ${state.role === 'supervisor' ? 'var(--rt-brand)' : 'var(--rt-surface-2)'}; color: ${state.role === 'supervisor' ? '#fff' : 'var(--rt-text)'}; border-color: transparent;">
+                  Supervisor
+                </button>
+              </div>
+            </div>
+
+            <!-- Toggles -->
+            <div class="rt-card rounded-xl divide-y" style="border-color: var(--rt-border);">
+              <div class="px-3.5 py-2.5 flex items-center justify-between" style="border-color: var(--rt-border);">
+                <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--rt-text-muted);">Preferencias de campo</p>
+                <button ${interactive ? 'data-action="toggleSun"' : ''} class="text-xs font-bold underline" style="color: var(--rt-brand);">
+                  ${state.sunlight ? 'Modo oscuro' : 'Activar Modo Sol'}
+                </button>
+              </div>
+              ${toggles.map(t => `
+                <div class="px-3.5 py-3 flex items-center justify-between gap-3 min-h-[60px]" style="border-color: var(--rt-border);">
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold leading-tight">${t.title}</p>
+                    <p class="text-xs mt-0.5" style="color: var(--rt-text-muted);">${t.desc}</p>
+                  </div>
+                  <button ${interactive ? `data-pref="${t.key}"` : ''} class="rt-toggle ${state.prefs[t.key] ? 'on' : ''}" role="switch" aria-checked="${state.prefs[t.key]}" aria-label="${t.title}"></button>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Offline + Optional Cloud Sync -->
+            <div class="rt-card rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold uppercase tracking-wider" style="color: var(--rt-text-muted);">Sincronización offline / nube</span>
+                <span class="font-tech font-bold" style="color: ${q > 0 ? 'var(--rt-warn)' : 'var(--rt-ok)'};">${q} pendiente(s)</span>
+              </div>
+              <input ${interactive ? 'id="syncEndpointInput"' : 'readonly'} type="url" value="${interactive ? (state.syncEndpoint || '') : ''}" placeholder="URL REST / Webhook opcional (https://...)"
+                class="rt-input w-full h-10 rounded-lg px-2.5 text-xs font-tech" />
+              <p class="text-xs" style="color: var(--rt-text-dim);">Sin URL funciona 100% offline local; con URL envía los reportes pendientes por POST JSON.</p>
+              <button ${interactive ? 'data-action="syncNow"' : ''} class="w-full h-11 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2"
+                style="background: var(--rt-surface-2); border-color: var(--rt-border-strong);">
+                ${icons.sync('w-4 h-4')} Sincronizar cola ahora
+              </button>
+            </div>
+
+            <button ${interactive ? 'data-nav="login"' : ''} class="w-full h-12 rounded-xl border-2 text-xs font-black uppercase tracking-wider"
+              style="border-color: var(--rt-crit-border); color: var(--rt-crit); background: var(--rt-crit-soft);">
+              Cerrar sesión de turno
+            </button>
+          </div>
+
+          ${bottomNav('profile', interactive)}
+        </div>`;
+    }
+
+    function renderHistory(interactive) {
+      return `
+        <div class="phone-screen">
+          ${topStatusBar(interactive)}
+          <div class="px-4 py-3 border-b flex items-center justify-between shrink-0" style="background: var(--rt-surface); border-color: var(--rt-border);">
+            <div>
+              <h2 class="text-base font-black uppercase tracking-wide">Historial Offline</h2>
+              <p class="text-xs font-tech" style="color: var(--rt-text-muted);">${state.history.length} inspecciones guardadas</p>
+            </div>
+            <button ${interactive ? 'data-action="exportCsv"' : ''} class="px-2.5 py-1.5 rounded-lg border text-xs font-bold" style="background: var(--rt-surface-2); border-color: var(--rt-border-strong);">
+              ↓ CSV
+            </button>
+          </div>
+
+          <div class="phone-scroll px-3.5 py-3 space-y-2.5">
+            ${state.history.map((h, idx) => `
+              <div class="rt-card rounded-xl p-3 space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-tech">
+                  <span class="font-bold" style="color: var(--rt-text-muted);">${h.id} · ${h.eqId}</span>
+                  <span class="font-bold" style="color: ${h.sync === 'Enviado' ? 'var(--rt-ok)' : 'var(--rt-warn)'};">● ${h.sync}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-sm font-bold truncate">${h.eqName}</p>
+                  ${statusBadge(h.status)}
+                </div>
+                <p class="text-xs font-tech" style="color: var(--rt-text-muted);">${h.component} · ${h.temp}°C (ΔT ${h.deltaT}°C) · ${h.priority}</p>
+                <p class="text-xs font-tech" style="color: var(--rt-text-dim);">⚡ Desb V: ${h.vUnb || '--'} · I: ${h.iUnb || '--'} · ${h.megger || '--'} MΩ · Tierra ${h.ground || '--'} Ω</p>
+                <p class="text-xs line-clamp-2" style="color: var(--rt-text-dim);">${h.notes}</p>
+                <div class="pt-1 flex items-center justify-between border-t" style="border-color: var(--rt-border);">
+                  <span class="text-xs font-tech" style="color: var(--rt-text-dim);">${h.time}</span>
+                  <button ${interactive ? `data-print-idx="${idx}"` : ''} class="text-xs font-bold uppercase flex items-center gap-1" style="color: var(--rt-brand);">
+                    ${icons.pdf('w-3.5 h-3.5')} PDF
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          ${bottomNav('history', interactive)}
+        </div>`;
+    }
+
+    function renderScreen(id, interactive) {
+      switch (id) {
+        case 'login': return renderLogin(interactive);
+        case 'dashboard': return renderDashboard(interactive);
+        case 'scan': return renderScan(interactive);
+        case 'report': return renderReport(interactive);
+        case 'alerts': return renderAlerts(interactive);
+        case 'profile': return renderProfile(interactive);
+        case 'history': return renderHistory(interactive);
+        default: return renderDashboard(interactive);
+      }
+    }
+
+    function showToast(msg) {
+      toastMsg = msg;
+      renderApp();
+      clearTimeout(window.__rtV2Toast);
+      window.__rtV2Toast = setTimeout(() => { toastMsg = null; renderApp(); }, 2600);
+    }
+
+    function stopLiveCamera() {
+      if (qrScanTimer) {
+        clearInterval(qrScanTimer);
+        qrScanTimer = null;
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      state.cameraLive = false;
+    }
+
+    function printReportObject(obj) {
+      const box = document.getElementById('printReport');
+      box.innerHTML = `
+        <div style="border-bottom: 3px solid #d9480f; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end;">
+          <div>
+            <h1 style="margin: 0; font-size: 24px; letter-spacing: 0.1em;">RIGTRACK · REPORTE TÉCNICO</h1>
+            <p style="margin: 4px 0 0; color: #555; font-size: 12px;">Inspección Electromecánica Oil & Gas · Pozo LZ-14 · Cuadrilla B</p>
+          </div>
+          <div style="text-align: right; font-family: monospace; font-size: 12px;">
+            <strong>${obj.id || 'BORRADOR'}</strong><br/>${obj.time || new Date().toLocaleString()}
+          </div>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13px;">
+          <tr><td style="padding: 8px; border: 1px solid #ddd; width: 34%; background: #f8f9fa;"><strong>Equipo</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${obj.eqId} — ${obj.eqName}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd; background: #f8f9fa;"><strong>Estado / Prioridad</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${String(obj.status).toUpperCase()} · Prioridad ${obj.priority}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd; background: #f8f9fa;"><strong>Componente evaluado</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${obj.component}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd; background: #f8f9fa;"><strong>Termografía IR</strong></td><td style="padding: 8px; border: 1px solid #ddd; font-family: monospace;">${obj.temp}°C (ΔT: ${obj.deltaT}°C)</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd; background: #f8f9fa;"><strong>Desbalance V / I</strong></td><td style="padding: 8px; border: 1px solid #ddd; font-family: monospace;">Voltaje: ${obj.vUnb || '--'} · Corriente: ${obj.iUnb || '--'}</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd; background: #f8f9fa;"><strong>Aislamiento / Tierra</strong></td><td style="padding: 8px; border: 1px solid #ddd; font-family: monospace;">Megóhmetro: ${obj.megger || '--'} MΩ · Tierra: ${obj.ground || '--'} Ω</td></tr>
+          <tr><td style="padding: 8px; border: 1px solid #ddd; background: #f8f9fa;"><strong>Inspector</strong></td><td style="padding: 8px; border: 1px solid #ddd;">${obj.tech}</td></tr>
+        </table>
+        <div style="margin-bottom: 18px;">
+          <h3 style="font-size: 13px; text-transform: uppercase; color: #333;">Descripción de la falla o novedad</h3>
+          <p style="border: 1px solid #ddd; padding: 12px; border-radius: 6px; font-size: 13px; line-height: 1.5;">${obj.notes || 'Sin observaciones adicionales.'}</p>
+        </div>
+        ${obj.evidenceDataUrl ? `<div style="margin-bottom: 18px;"><h3 style="font-size: 13px; text-transform: uppercase;">Foto de evidencia</h3><img src="${obj.evidenceDataUrl}" style="max-width: 320px; border: 1px solid #ccc; border-radius: 6px;" /></div>` : ''}
+        <p style="margin-top: 32px; font-size: 11px; color: #666; border-top: 1px solid #ddd; padding-top: 10px;">
+          Generado con RigTrack v3 · Verificar permisos de trabajo y bloqueo/etiquetado (LOTO) antes de intervenir equipos energizados o en áreas clasificadas Ex.
+        </p>`;
+      window.print();
+    }
+
+    function exportCsv() {
+      const headers = ['ID', 'Equipo', 'Codigo', 'Componente', 'Estado', 'Prioridad', 'Temp_C', 'DeltaT_C', 'Desb_V', 'Desb_I', 'Megger_MOhm', 'Tierra_Ohm', 'Inspector', 'Fecha', 'Sync', 'Notas'];
+      const rows = state.history.map(h => [
+        h.id, h.eqName, h.eqId, h.component, h.status, h.priority, h.temp, h.deltaT,
+        h.vUnb || '', h.iUnb || '', h.megger || '', h.ground || '',
+        h.tech, h.time, h.sync,
+        `"${String(h.notes || '').replace(/"/g, '""')}"`
+      ].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rigtrack_inspecciones.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exportado');
+    }
+
+    function renderRail() {
+      const rail = document.getElementById('screenRail');
+      rail.innerHTML = screenMeta.map(s => {
+        const on = state.activeScreen === s.id;
+        return `<button data-pick="${s.id}" class="w-full text-left px-3 py-2 rounded-lg border text-xs flex items-center justify-between gap-2 transition-colors ${on ? 'bg-[#d9480f] border-[#d9480f] text-white font-bold' : 'bg-[var(--background)] border-[var(--border)] hover:border-[#d9480f]'}">
+          <span class="truncate"><span class="font-tech opacity-80 mr-1.5">${s.num}</span>${s.title}</span>
+          ${on ? '<span>→</span>' : ''}
+        </button>`;
+      }).join('');
+      rail.querySelectorAll('[data-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopLiveCamera();
+          state.activeScreen = btn.dataset.pick;
+          if (state.activeScreen === 'scan') state.scanState = 'ready';
+          saveState();
+          renderAll();
+        });
+      });
+    }
+
+    function renderApp() {
+      const host = document.getElementById('phoneHost');
+      host.innerHTML = `
+        <div class="phone-frame ${state.sunlight ? 'sunlight-mode' : ''}">
+          ${renderScreen(state.activeScreen, true)}
+          ${toastMsg ? `<div class="absolute top-12 left-4 right-4 z-40 rounded-xl bg-emerald-600 text-white px-3.5 py-2.5 text-xs font-bold shadow-2xl flex items-center gap-2">${icons.check('w-4 h-4')}<span>${toastMsg}</span></div>` : ''}
+        </div>`;
+      const meta = screenMeta.find(s => s.id === state.activeScreen);
+      document.getElementById('phoneCaption').textContent = meta ? `${meta.num} · ${meta.title}: ${meta.desc}` : '';
+      bindPhone(host);
+    }
+
+    function renderGrid() {
+      const host = document.getElementById('gridHost');
+      host.innerHTML = screenMeta.slice(0, 6).map(s => `
+        <div class="flex flex-col items-center gap-2.5 w-full">
+          <div class="w-full max-w-[356px] flex items-center justify-between px-1">
+            <span class="text-xs font-bold uppercase tracking-wider"><span class="font-tech text-[#d9480f] mr-1">${s.num}</span>${s.title}</span>
+            <button data-open="${s.id}" class="text-xs font-bold text-[#d9480f] hover:underline">Usar en vivo →</button>
+          </div>
+          <div class="phone-frame mini ${state.sunlight ? 'sunlight-mode' : ''}">
+            ${renderScreen(s.id, false)}
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] max-w-[356px] text-center">${s.desc}</p>
+        </div>
+      `).join('');
+      host.querySelectorAll('[data-open]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeScreen = btn.dataset.open;
+          state.viewMode = 'app';
+          saveState();
+          renderAll();
+        });
+      });
+    }
+
+    function updateThermalBadgesLive(root) {
+      const ev = evalThermal(state.report.component, state.report.temp, state.report.ambient);
+      const badge = root.querySelector('#thermalEvalBadge');
+      if (badge) {
+        badge.className = `${ev.level === 'critico' ? 'badge-crit' : ev.level === 'alerta' ? 'badge-warn' : 'badge-ok'} px-2 py-0.5 rounded text-xs font-bold font-tech shrink-0`;
+        badge.textContent = ev.level.toUpperCase();
+      }
+      const d = root.querySelector('#deltaTReadout');
+      if (d) {
+        d.textContent = ev.delta !== null ? `${ev.delta.toFixed(1)}°` : '--';
+        d.style.color = ev.level === 'critico' ? 'var(--rt-crit)' : 'var(--rt-text)';
+      }
+      const ml = root.querySelector('#thermalMaxLabel');
+      if (ml) ml.textContent = `MAX ${state.report.temp || '0'}°C`;
+    }
+
+    function updateElectricalBadgesLive(root) {
+      const el = evalElectrical(state.report.elec);
+      const ov = root.querySelector('#elecOverallBadge');
+      if (ov) {
+        ov.className = `${el.overall === 'critico' ? 'badge-crit' : el.overall === 'alerta' ? 'badge-warn' : 'badge-ok'} px-2 py-0.5 rounded text-xs font-bold font-tech shrink-0`;
+        ov.textContent = el.overall.toUpperCase();
+      }
+      const colorFor = lv => lv === 'critico' ? 'var(--rt-crit)' : lv === 'alerta' ? 'var(--rt-warn)' : 'var(--rt-ok)';
+      const symFor = lv => lv === 'critico' ? '■' : lv === 'alerta' ? '▲' : '●';
+      const vu = root.querySelector('#vUnbReadout');
+      if (vu) { vu.textContent = `Desb. ${el.vUnb !== null ? el.vUnb.toFixed(1) + '%' : '--'}`; vu.style.color = colorFor(el.vLevel); }
+      const iu = root.querySelector('#iUnbReadout');
+      if (iu) { iu.textContent = `Desb. ${el.iUnb !== null ? el.iUnb.toFixed(1) + '%' : '--'}`; iu.style.color = colorFor(el.iLevel); }
+      const md = root.querySelector('#megDot');
+      if (md) { md.textContent = symFor(el.megLevel); md.style.color = colorFor(el.megLevel); }
+      const gd = root.querySelector('#gndDot');
+      if (gd) { gd.textContent = symFor(el.gndLevel); gd.style.color = colorFor(el.gndLevel); }
+    }
+
+    function bindPhone(root) {
+      root.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopLiveCamera();
+          state.activeScreen = btn.dataset.nav;
+          if (state.activeScreen === 'scan') state.scanState = 'ready';
+          saveState();
+          renderAll();
+        });
+      });
+
+      root.querySelectorAll('[data-action="toggleSun"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sunlight = !state.sunlight;
+          saveState();
+          renderAll();
+        });
+      });
+
+      root.querySelectorAll('[data-action="togglePass"]').forEach(btn => {
+        btn.addEventListener('click', () => { state.showPassword = !state.showPassword; renderApp(); });
+      });
+
+      root.querySelectorAll('[data-action="loginAsTech"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.role = 'tecnico';
+          state.activeScreen = 'dashboard';
+          saveState();
+          showToast('Turno iniciado · Técnico (Giovanni González)');
+        });
+      });
+      root.querySelectorAll('[data-action="loginAsSup"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.role = 'supervisor';
+          state.activeScreen = 'alerts';
+          saveState();
+          showToast('Modo Supervisor activo');
+        });
+      });
+
+      const eqSearch = root.querySelector('#eqSearch');
+      if (eqSearch) {
+        eqSearch.addEventListener('input', e => {
+          state.searchQuery = e.target.value;
+          const pos = e.target.selectionStart;
+          renderApp();
+          const next = document.querySelector('#eqSearch');
+          if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+        });
+      }
+
+      root.querySelectorAll('[data-eq]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const eq = state.equipment.find(x => x.id === btn.dataset.eq);
+          if (eq) {
+            state.selectedEqId = eq.id;
+            state.report.status = eq.status;
+            state.report.component = eq.component || 'bearing';
+            state.report.temp = Number(eq.temp).toFixed(1);
+            state.activeScreen = 'report';
+            saveState();
+            renderAll();
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-action="toggleFlash"]').forEach(btn => {
+        btn.addEventListener('click', () => { state.flashlight = !state.flashlight; renderApp(); });
+      });
+
+      root.querySelectorAll('[data-action="simScan"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.scansToday += 1;
+          state.selectedEqId = 'MTR-WIN-04';
+          if (state.prefs.vibrateOnScan && navigator.vibrate) navigator.vibrate(60);
+          if (state.prefs.autoOpenCard) {
+            state.report.status = 'critico';
+            state.report.component = 'bearing';
+            state.report.temp = '98.4';
+            state.activeScreen = 'report';
+            saveState();
+            showToast('QR leído · Ficha abierta');
+          } else {
+            state.scanState = 'success';
+            saveState();
+            renderApp();
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-action="toggleLiveCam"]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (state.cameraLive) { stopLiveCamera(); renderApp(); return; }
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('Cámara no disponible aquí · Usa Simular QR');
+            return;
+          }
+          try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            state.cameraLive = true;
+            renderApp();
+            const vid = document.querySelector('#liveQrVideo');
+            if (vid) vid.srcObject = cameraStream;
+            if ('BarcodeDetector' in window && vid) {
+              const detector = new BarcodeDetector({ formats: ['qr_code'] });
+              qrScanTimer = setInterval(async () => {
+                if (!state.cameraLive || vid.readyState < 2) return;
+                try {
+                  const codes = await detector.detect(vid);
+                  if (codes.length && codes[0].rawValue) {
+                    const val = codes[0].rawValue.trim().toUpperCase();
+                    const found = state.equipment.find(e => e.id === val) || state.equipment.find(e => val.includes(e.id));
+                    stopLiveCamera();
+                    state.scansToday += 1;
+                    if (found) state.selectedEqId = found.id;
+                    if (state.prefs.vibrateOnScan && navigator.vibrate) navigator.vibrate(60);
+                    if (state.prefs.autoOpenCard && found) {
+                      state.report.status = found.status;
+                      state.report.component = found.component || 'bearing';
+                      state.report.temp = Number(found.temp).toFixed(1);
+                      state.activeScreen = 'report';
+                    } else {
+                      state.scanState = 'success';
+                    }
+                    saveState();
+                    showToast(`QR detectado: ${found ? found.id : val}`);
+                  }
+                } catch {}
+              }, 350);
+            } else {
+              showToast('Cámara activa · Usa Simular QR o código manual');
+            }
+          } catch {
+            showToast('Permiso de cámara denegado · Usa Simular QR');
+          }
+        });
+      });
+
+      const manualIn = root.querySelector('#manualEqInput');
+      if (manualIn) manualIn.addEventListener('input', e => { state.manualCode = e.target.value; });
+
+      root.querySelectorAll('[data-action="lookupManual"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const code = (state.manualCode || '').trim().toUpperCase();
+          const eq = state.equipment.find(x => x.id === code) || state.equipment.find(x => x.id.includes(code));
+          if (eq && code) {
+            stopLiveCamera();
+            state.selectedEqId = eq.id;
+            state.report.status = eq.status;
+            state.report.component = eq.component || 'bearing';
+            state.report.temp = Number(eq.temp).toFixed(1);
+            state.activeScreen = 'report';
+            saveState();
+            showToast(`Cargado ${eq.id}`);
+          } else {
+            showToast('Prueba: GEN-CAT-02, TBL-MCC-01 o MTR-WIN-04');
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-action="goReportFromScan"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopLiveCamera();
+          state.selectedEqId = 'MTR-WIN-04';
+          state.report.status = 'critico';
+          state.report.component = 'bearing';
+          state.report.temp = '98.4';
+          state.activeScreen = 'report';
+          saveState();
+          renderAll();
+        });
+      });
+
+      root.querySelectorAll('[data-rep-status]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.report.status = btn.dataset.repStatus;
+          saveState();
+          renderApp();
+        });
+      });
+
+      const compSel = root.querySelector('#compSelect');
+      if (compSel) {
+        compSel.addEventListener('change', e => {
+          state.report.component = e.target.value;
+          saveState();
+          renderApp();
+        });
+      }
+
+      const tempIn = root.querySelector('#tempInput');
+      if (tempIn) {
+        tempIn.addEventListener('input', e => {
+          state.report.temp = e.target.value;
+          saveState();
+          updateThermalBadgesLive(root);
+        });
+      }
+
+      const ambIn = root.querySelector('#ambientInput');
+      if (ambIn) {
+        ambIn.addEventListener('input', e => {
+          state.report.ambient = e.target.value;
+          saveState();
+          updateThermalBadgesLive(root);
+        });
+      }
+
+      const notesIn = root.querySelector('#repNotes');
+      if (notesIn) notesIn.addEventListener('input', e => { state.report.notes = e.target.value; saveState(); });
+
+      root.querySelectorAll('[data-action="dictate"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SR) {
+            state.report.notes = (state.report.notes ? state.report.notes + ' ' : '') + '[Nota por voz: verificar apriete de bornera en próximo turno.]';
+            saveState();
+            renderApp();
+            showToast('Dictado no soportado aquí · Nota demo insertada');
+            return;
+          }
+          const rec = new SR();
+          rec.lang = 'es-VE';
+          rec.onresult = ev => {
+            const txt = ev.results[0][0].transcript;
+            state.report.notes = (state.report.notes ? state.report.notes + ' ' : '') + txt;
+            saveState();
+            renderApp();
+          };
+          rec.onerror = () => showToast('No se pudo usar el micrófono');
+          rec.start();
+          showToast('Escuchando dictado…');
+        });
+      });
+
+      root.querySelectorAll('[data-action="uploadThermal"]').forEach(btn => {
+        btn.addEventListener('click', () => document.getElementById('fileThermalInput').click());
+      });
+      root.querySelectorAll('[data-action="toggleThermalSim"]').forEach(btn => {
+        btn.addEventListener('click', () => { state.report.thermalSim = !state.report.thermalSim; state.report.thermalDataUrl = null; saveState(); renderApp(); });
+      });
+      root.querySelectorAll('[data-action="uploadEvidence"]').forEach(btn => {
+        btn.addEventListener('click', () => document.getElementById('fileEvidenceInput').click());
+      });
+
+      root.querySelectorAll('[data-elec]').forEach(inp => {
+        inp.addEventListener('input', e => {
+          state.report.elec[inp.dataset.elec] = e.target.value;
+          saveState();
+          updateElectricalBadgesLive(root);
+        });
+      });
+
+      root.querySelectorAll('[data-rep-prio]').forEach(btn => {
+        btn.addEventListener('click', () => { state.report.priority = btn.dataset.repPrio; saveState(); renderApp(); });
+      });
+
+      root.querySelectorAll('[data-action="submitReport"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const eq = getSelectedEq();
+          const ev = evalThermal(state.report.component, state.report.temp, state.report.ambient);
+          const el = evalElectrical(state.report.elec);
+          eq.status = state.report.status;
+          eq.temp = parseFloat(state.report.temp) || eq.temp;
+          eq.component = state.report.component;
+          state.reportsCount += 1;
+          state.history.unshift({
+            id: `REP-${913 + state.history.length}`,
+            eqId: eq.id,
+            eqName: eq.name,
+            component: ev.prof.label,
+            status: state.report.status,
+            temp: state.report.temp || '0',
+            deltaT: ev.delta !== null ? ev.delta.toFixed(1) : '--',
+            vUnb: el.vUnb !== null ? `${el.vUnb.toFixed(1)}%` : '--',
+            iUnb: el.iUnb !== null ? `${el.iUnb.toFixed(1)}%` : '--',
+            megger: el.meg !== null ? `${el.meg}` : '--',
+            ground: el.gnd !== null ? `${el.gnd}` : '--',
+            priority: state.report.priority,
+            notes: state.report.notes,
+            tech: getUser().name,
+            time: 'Hoy ' + new Date().toTimeString().slice(0, 5),
+            sync: 'Pendiente',
+            evidenceDataUrl: state.report.evidenceDataUrl
+          });
+          state.activeScreen = 'history';
+          saveState();
+          showToast('Reporte guardado en cola offline');
+        });
+      });
+
+      root.querySelectorAll('[data-action="printCurrentReport"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const eq = getSelectedEq();
+          const ev = evalThermal(state.report.component, state.report.temp, state.report.ambient);
+          const el = evalElectrical(state.report.elec);
+          printReportObject({
+            id: 'BORRADOR-LIVE',
+            eqId: eq.id,
+            eqName: eq.name,
+            component: ev.prof.label,
+            status: state.report.status,
+            priority: state.report.priority,
+            temp: state.report.temp,
+            deltaT: ev.delta !== null ? ev.delta.toFixed(1) : '--',
+            vUnb: el.vUnb !== null ? `${el.vUnb.toFixed(1)}%` : '--',
+            iUnb: el.iUnb !== null ? `${el.iUnb.toFixed(1)}%` : '--',
+            megger: el.meg !== null ? `${el.meg}` : '--',
+            ground: el.gnd !== null ? `${el.gnd}` : '--',
+            notes: state.report.notes,
+            tech: getUser().name,
+            time: new Date().toLocaleString(),
+            evidenceDataUrl: state.report.evidenceDataUrl
+          });
+        });
+      });
+
+      root.querySelectorAll('[data-action="switchRole"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.role = state.role === 'supervisor' ? 'tecnico' : 'supervisor';
+          saveState();
+          showToast(`Rol cambiado a ${state.role.toUpperCase()}`);
+        });
+      });
+
+      root.querySelectorAll('[data-set-role]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.role = btn.dataset.setRole;
+          saveState();
+          showToast(`Rol activo: ${state.role.toUpperCase()}`);
+        });
+      });
+
+      root.querySelectorAll('[data-alert-filter]').forEach(btn => {
+        btn.addEventListener('click', () => { state.alertFilter = btn.dataset.alertFilter; saveState(); renderApp(); });
+      });
+
+      root.querySelectorAll('[data-ack]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.alerts.find(a => a.id === btn.dataset.ack);
+          if (item) {
+            item.ack = true;
+            item.ackBy = getUser().name;
+            item.ackTime = new Date().toTimeString().slice(0, 5);
+            saveState();
+            showToast(`Alerta ${item.id} cerrada por Supervisor`);
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-comment]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.alerts.find(a => a.id === btn.dataset.comment);
+          if (item) {
+            item.techNotes.push(`Técnico (${new Date().toTimeString().slice(0, 5)}): Inspección en sitio realizada, pendiente confirmación de Supervisor.`);
+            saveState();
+            showToast('Nota añadida para el Supervisor');
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-pref]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.pref;
+          state.prefs[k] = !state.prefs[k];
+          saveState();
+          renderApp();
+        });
+      });
+
+      const syncIn = root.querySelector('#syncEndpointInput');
+      if (syncIn) {
+        syncIn.addEventListener('input', e => { state.syncEndpoint = e.target.value.trim(); saveState(); });
+      }
+
+      root.querySelectorAll('[data-action="syncNow"]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const pending = state.history.filter(h => h.sync === 'Pendiente');
+          if (pending.length === 0) {
+            showToast('No hay reportes pendientes en cola');
+            return;
+          }
+          if (state.syncEndpoint && /^https?:\/\//i.test(state.syncEndpoint)) {
+            try {
+              const res = await fetch(state.syncEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ app: 'RigTrack', sentAt: new Date().toISOString(), reports: pending })
+              });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              pending.forEach(h => h.sync = 'Enviado');
+              saveState();
+              showToast(`Enviado(s) ${pending.length} reporte(s) a la nube`);
+            } catch {
+              showToast('Sin conexión al servidor · Se mantiene en cola local');
+            }
+          } else {
+            pending.forEach(h => h.sync = 'Enviado');
+            saveState();
+            showToast(`Cola local sincronizada (demo · ${pending.length} reg.)`);
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-action="exportCsv"]').forEach(btn => btn.addEventListener('click', exportCsv));
+
+      root.querySelectorAll('[data-print-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const h = state.history[Number(btn.dataset.printIdx)];
+          if (h) printReportObject(h);
+        });
+      });
+    }
+
+    function renderAll() {
+      const appSec = document.getElementById('appView');
+      const gridSec = document.getElementById('gridView');
+      const btnApp = document.getElementById('btnModeApp');
+      const btnGrid = document.getElementById('btnModeGrid');
+
+      if (state.viewMode === 'app') {
+        appSec.classList.remove('hidden');
+        gridSec.classList.add('hidden');
+        btnApp.className = 'px-3 py-1.5 rounded-md font-semibold bg-[#d9480f] text-white';
+        btnGrid.className = 'px-3 py-1.5 rounded-md font-semibold text-[var(--muted-foreground)]';
+        renderRail();
+        renderApp();
+      } else {
+        appSec.classList.add('hidden');
+        gridSec.classList.remove('hidden');
+        btnGrid.className = 'px-3 py-1.5 rounded-md font-semibold bg-[#d9480f] text-white';
+        btnApp.className = 'px-3 py-1.5 rounded-md font-semibold text-[var(--muted-foreground)]';
+        renderGrid();
+      }
+
+      document.getElementById('headerSunText').textContent = state.sunlight ? '☾ Modo oscuro' : '☀ Modo Sol';
+    }
+
+    // Real photo upload listeners
+    document.getElementById('fileEvidenceInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.report.evidenceDataUrl = reader.result;
+        state.report.evidenceName = file.name.slice(0, 22);
+        saveState();
+        showToast('Foto de evidencia adjuntada');
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('fileThermalInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.report.thermalDataUrl = reader.result;
+        state.report.thermalSim = false;
+        saveState();
+        showToast('Foto térmica adjuntada');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Studio Header Controls
+    document.getElementById('btnModeApp').addEventListener('click', () => { state.viewMode = 'app'; saveState(); renderAll(); });
+    document.getElementById('btnModeGrid').addEventListener('click', () => { stopLiveCamera(); state.viewMode = 'grid'; saveState(); renderAll(); });
+    document.getElementById('btnHeaderSun').addEventListener('click', () => { state.sunlight = !state.sunlight; saveState(); renderAll(); });
+    document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+    document.getElementById('btnResetDemo').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      stopLiveCamera();
+      state = DEFAULT_STATE();
+      showToast('Datos demo reiniciados');
+    });
+
+    renderAll();
+  
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
